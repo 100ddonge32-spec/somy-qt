@@ -1882,14 +1882,16 @@
   </script>
   <script type="module">
     try {
-      const [THREE_MOD, GLTF_MOD, VRM_MOD] = await Promise.all([
+      const [THREE_MOD, GLTF_MOD, SKEL_MOD, VRM_MOD] = await Promise.all([
         import('three'),
         import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/utils/SkeletonUtils.js'),
         import('@pixiv/three-vrm')
       ]);
 
       window.THREE = THREE_MOD;
       window.GLTFLoader = GLTF_MOD.GLTFLoader;
+      window.SkeletonUtils = SKEL_MOD;
       window.VRMLoaderPlugin = VRM_MOD.VRMLoaderPlugin;
       window.VRMUtils = VRM_MOD.VRMUtils;
 
@@ -1902,10 +1904,10 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=21');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=21');
-      await loadScriptSequential('/chapel-engine.js?v=21');
-      await loadScriptSequential('/chapel-app.js?v=21');
+      await loadScriptSequential('/chapel-pbr.js?v=22');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=22');
+      await loadScriptSequential('/chapel-engine.js?v=22');
+      await loadScriptSequential('/chapel-app.js?v=22');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {
