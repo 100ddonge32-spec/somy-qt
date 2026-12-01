@@ -2107,6 +2107,179 @@
     toast('✏️ 화이트보드 판서 화면이 3D 칠판에 적용되었습니다');
   });
 
+  function loadExternalScriptOnce(url) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[data-dyn-src="${url}"]`)) {
+        resolve();
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = url;
+      s.setAttribute('data-dyn-src', url);
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('라이브러리 로드 실패: ' + url));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function renderPdfFileToSlides(file) {
+    await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    const pdfjsLib = window.pdfjsLib;
+    if (!pdfjsLib) throw new Error('PDF.js 로드 실패');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const total = Math.min(25, pdf.numPages);
+    const out = [];
+    for (let i = 1; i <= total; i++) {
+      const page = await pdf.getPage(i);
+      const vp0 = page.getViewport({ scale: 1 });
+      const scale = Math.min(960 / vp0.width, 540 / vp0.height);
+      const vp = page.getViewport({ scale });
+      const c = document.createElement('canvas');
+      c.width = 960;
+      c.height = 540;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 960, 540);
+      ctx.save();
+      ctx.translate((960 - vp.width) / 2, (540 - vp.height) / 2);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      ctx.restore();
+      out.push(c.toDataURL('image/jpeg', 0.80));
+    }
+    return out;
+  }
+
+  async function renderPptxFileToSlides(file) {
+    await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js');
+    if (!window.JSZip) throw new Error('JSZip 로드 실패');
+    const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
+    const slidePaths = Object.keys(zip.files)
+      .filter((p) => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+      .sort((a, b) => {
+        const na = Number((a.match(/slide(\d+)\.xml/i) || [])[1] || 0);
+        const nb = Number((b.match(/slide(\d+)\.xml/i) || [])[1] || 0);
+        return na - nb;
+      })
+      .slice(0, 25);
+
+    const out = [];
+    const parser = new DOMParser();
+
+    for (let sIdx = 0; sIdx < slidePaths.length; sIdx++) {
+      const sp = slidePaths[sIdx];
+      const xmlStr = await zip.files[sp].async('text');
+      const doc = parser.parseFromString(xmlStr, 'application/xml');
+
+      // 텍스트 추출 (문단 단위)
+      const paragraphs = [];
+      const pNodes = Array.from(doc.getElementsByTagName('*')).filter((el) => el.localName === 'p');
+      pNodes.forEach((p) => {
+        const texts = Array.from(p.getElementsByTagName('*'))
+          .filter((el) => el.localName === 't')
+          .map((t) => t.textContent || '')
+          .join('');
+        if (texts.trim()) paragraphs.push(texts.trim());
+      });
+
+      // 슬라이드 내 첫 번째 이미지 추출 (rels 참조)
+      let slideImgEl = null;
+      const slideNum = (sp.match(/slide(\d+)\.xml/i) || [])[1];
+      const relPath = `ppt/slides/_rels/slide${slideNum}.xml.rels`;
+      if (zip.files[relPath]) {
+        const relXml = await zip.files[relPath].async('text');
+        const relDoc = parser.parseFromString(relXml, 'application/xml');
+        const rels = Array.from(relDoc.getElementsByTagName('Relationship'));
+        const imgRel = rels.find((r) => /image$/i.test(r.getAttribute('Type') || ''));
+        if (imgRel) {
+          const target = (imgRel.getAttribute('Target') || '').replace(/^\.\.\//, 'ppt/');
+          const mediaFile = zip.files[target];
+          if (mediaFile) {
+            const b64 = await mediaFile.async('base64');
+            const ext = target.split('.').pop().toLowerCase();
+            const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+            slideImgEl = await new Promise((res) => {
+              const im = new Image();
+              im.onload = () => res(im);
+              im.onerror = () => res(null);
+              im.src = `data:${mime};base64,${b64}`;
+            });
+          }
+        }
+      }
+
+      // 960x540 슬라이드 캔버스 렌더링
+      const c = document.createElement('canvas');
+      c.width = 960;
+      c.height = 540;
+      const ctx = c.getContext('2d');
+      const grd = ctx.createLinearGradient(0, 0, 960, 540);
+      grd.addColorStop(0, '#0f172a');
+      grd.addColorStop(1, '#1e293b');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, 960, 540);
+
+      // 상단 골드 바
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(0, 0, 960, 8);
+
+      const hasImg = !!slideImgEl;
+      const textMaxW = hasImg ? 500 : 840;
+      let curY = 64;
+
+      if (paragraphs.length > 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = '800 30px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        const title = paragraphs[0];
+        ctx.fillText(title, 56, curY, textMaxW);
+        curY += 56;
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '600 22px -apple-system, BlinkMacSystemFont, sans-serif';
+        for (let pi = 1; pi < paragraphs.length && curY < 480; pi++) {
+          const line = paragraphs[pi];
+          // 줄바꿈 래핑
+          let buf = '';
+          for (const ch of line) {
+            if (ctx.measureText(buf + ch).width > textMaxW) {
+              ctx.fillText(buf, 56, curY);
+              curY += 32;
+              buf = ch;
+              if (curY >= 480) break;
+            } else {
+              buf += ch;
+            }
+          }
+          if (buf && curY < 480) {
+            ctx.fillText(buf, 56, curY);
+            curY += 36;
+          }
+        }
+      }
+
+      if (slideImgEl) {
+        const boxX = paragraphs.length ? 580 : 80;
+        const boxW = paragraphs.length ? 330 : 800;
+        const boxH = 400;
+        const sc = Math.min(boxW / slideImgEl.width, boxH / slideImgEl.height);
+        const dw = slideImgEl.width * sc;
+        const dh = slideImgEl.height * sc;
+        ctx.drawImage(slideImgEl, boxX + (boxW - dw) / 2, 70 + (boxH - dh) / 2, dw, dh);
+      }
+
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = '700 14px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${sIdx + 1} / ${slidePaths.length}`, 924, 512);
+
+      out.push(c.toDataURL('image/jpeg', 0.80));
+    }
+    return out;
+  }
+
   document.getElementById('ppt-files-input').addEventListener('change', async (e) => {
     if (!isUserLeaderOrAdmin()) {
       toast('🔒 PPT/강의자료 등록은 관리자/인도자만 가능합니다');
@@ -2118,6 +2291,34 @@
 
     const compressed = [];
     for (const file of files.slice(0, 20)) {
+      const lower = (file.name || '').toLowerCase();
+      if (lower.endsWith('.ppt')) {
+        toast('⚠️ 구형 .ppt 파일은 파워포인트에서 .pptx 또는 .pdf로 저장해 올려주세요!');
+        continue;
+      }
+      if (lower.endsWith('.pptx')) {
+        toast('📊 파워포인트(.pptx) 슬라이드를 변환 중입니다...');
+        try {
+          const slides = await renderPptxFileToSlides(file);
+          compressed.push(...slides);
+        } catch (err) {
+          console.warn('PPTX parse error:', err);
+          toast('⚠️ PPTX 변환 중 오류가 발생했습니다. PDF로 저장해 올려보세요.');
+        }
+        continue;
+      }
+      if (lower.endsWith('.pdf')) {
+        toast('📄 PDF 슬라이드를 변환 중입니다...');
+        try {
+          const slides = await renderPdfFileToSlides(file);
+          compressed.push(...slides);
+        } catch (err) {
+          console.warn('PDF parse error:', err);
+          toast('⚠️ PDF 변환 중 오류가 발생했습니다.');
+        }
+        continue;
+      }
+
       const dataUrl = await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -2137,17 +2338,20 @@
       compressed.push(dataUrl);
     }
 
+    if (!compressed.length) return;
+    const finalSlides = compressed.slice(0, 25);
+
     boardState.mode = 'ppt_images';
-    boardState.slideImages = compressed;
+    boardState.slideImages = finalSlides;
     boardState.slideIndex = 0;
     loadCurrentPptImage();
     updatePptPageUi();
     broadcastEvent('board_sync', {
       mode: 'ppt_images',
-      slideImages: compressed,
+      slideImages: finalSlides,
       slideIndex: 0
     });
-    toast(`📊 PPT/강의 슬라이드 ${compressed.length}장이 칠판에 등록되었습니다!`);
+    toast(`📊 PPT/강의 슬라이드 ${finalSlides.length}장이 칠판에 등록되었습니다!`);
   });
 
   function stepPptSlide(dir) {
@@ -3423,7 +3627,7 @@
       comment
     });
 
-    if (res && res.state) {
+    if (res && res.success && res.state) {
       worldState = res.state;
       if (activePortionQueue.length > 0) {
         biblePlanDay++;
@@ -3437,6 +3641,8 @@
       });
       sendChatMessage(`🙌 [예스통독 · ${rangeLabel}] ${comment}`);
       toast(`🙌 '${rangeLabel}' 예스통독 인증이 게시판에 기록되었습니다!`);
+    } else {
+      toast('⚠️ 서버 저장에 실패했습니다. 네트워크 상태를 확인 후 다시 시도해 주세요.');
     }
   });
 

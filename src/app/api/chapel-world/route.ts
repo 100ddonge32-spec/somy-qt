@@ -211,12 +211,18 @@ const DEFAULT_WORLD_STATE: ChapelWorldState = {
 async function loadStateFromDb(rawChurchId?: string | null): Promise<ChapelWorldState> {
     const recordId = getChapelRecordId(rawChurchId);
     try {
-        const { data } = await supabaseAdmin
+        const { data: rows, error: loadErr } = await supabaseAdmin
             .from('church_settings')
             .select('id, church_id, plan')
             .eq('church_id', recordId)
             .neq('id', 1)
-            .maybeSingle();
+            .order('id', { ascending: false })
+            .limit(1);
+
+        if (loadErr) {
+            console.warn('[ChapelWorld API] DB load error:', loadErr.message);
+        }
+        const data = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 
         if (data?.plan && data.plan.startsWith('CHAPEL_JSON:')) {
             const parsed = JSON.parse(data.plan.slice('CHAPEL_JSON:'.length));
@@ -254,12 +260,15 @@ async function loadStateFromDb(rawChurchId?: string | null): Promise<ChapelWorld
 async function saveStateToDb(state: ChapelWorldState, rawChurchId?: string | null): Promise<void> {
     const recordId = getChapelRecordId(rawChurchId);
     const serialized = 'CHAPEL_JSON:' + JSON.stringify(state);
-    const { data: existing } = await supabaseAdmin
+    const { data: existingRows } = await supabaseAdmin
         .from('church_settings')
         .select('id, church_id')
         .eq('church_id', recordId)
         .neq('id', 1)
-        .maybeSingle();
+        .order('id', { ascending: false })
+        .limit(1);
+
+    const existing = Array.isArray(existingRows) && existingRows.length > 0 ? existingRows[0] : null;
 
     const payload: Record<string, unknown> = {
         church_id: recordId,
@@ -270,9 +279,17 @@ async function saveStateToDb(state: ChapelWorldState, rawChurchId?: string | nul
     };
 
     if (existing && existing.id !== 1) {
-        await supabaseAdmin.from('church_settings').update(payload).eq('id', existing.id);
+        const { error: updErr } = await supabaseAdmin.from('church_settings').update(payload).eq('id', existing.id);
+        if (updErr) {
+            console.error('[ChapelWorld API] Update failed:', updErr.message);
+            throw new Error(updErr.message);
+        }
     } else {
-        await supabaseAdmin.from('church_settings').insert(payload);
+        const { error: insErr } = await supabaseAdmin.from('church_settings').insert(payload);
+        if (insErr) {
+            console.error('[ChapelWorld API] Insert failed:', insErr.message);
+            throw new Error(insErr.message);
+        }
     }
 }
 

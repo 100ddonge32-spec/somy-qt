@@ -721,14 +721,14 @@
         <!-- 탭 2: PPT 슬라이드 이미지 / 구글슬라이드·Canva 링크 공유 -->
         <div id="btab-ppt" class="hidden board-tab-pane space-y-3">
           <div class="p-3 rounded-xl bg-slate-900 border border-slate-700 space-y-2.5">
-            <div class="text-xs font-extrabold text-amber-300">방법 1. 📑 PPT 슬라이드 이미지(JPG/PNG 여러 장) 올려서 넘기며 강의하기</div>
-            <p class="text-[11px] text-slate-400 m-0">파워포인트에서 [다른 이름으로 저장 ➔ JPG/PNG] 한 이미지들을 한꺼번에 선택하면 3D 칠판에 선명하게 뜨며,
-              페이지를 넘길 때마다 성도들 화면도 함께 넘어갑니다.</p>
+            <div class="text-xs font-extrabold text-amber-300">방법 1. 📑 파워포인트(.pptx) · PDF · 이미지 바로 올려서 강의하기</div>
+            <p class="text-[11px] text-slate-400 m-0">파워포인트(.pptx)나 PDF 파일을 바로 선택하면 자동으로 슬라이드로 변환되어 3D 칠판에 뜨며,
+              페이지를 넘길 때마다 성도들 화면도 함께 넘어갑니다. (JPG/PNG 여러 장도 가능)</p>
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label
                 class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer">
-                📂 슬라이드 이미지 여러 장 선택
-                <input id="ppt-files-input" type="file" accept="image/*" multiple class="hidden" />
+                📂 PPT(.pptx) · PDF · 이미지 선택
+                <input id="ppt-files-input" type="file" accept=".pptx,.ppt,.pdf,image/*" multiple class="hidden" />
               </label>
               <div class="inline-flex items-center gap-1.5">
                 <button id="btn-ppt-prev" class="px-3 py-1.5 rounded-lg bg-slate-700 text-xs font-bold cursor-pointer">◀
@@ -1839,10 +1839,10 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=31');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=31');
-      await loadScriptSequential('/chapel-engine.js?v=31');
-      await loadScriptSequential('/chapel-app.js?v=31');
+      await loadScriptSequential('/chapel-pbr.js?v=32');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=32');
+      await loadScriptSequential('/chapel-engine.js?v=32');
+      await loadScriptSequential('/chapel-app.js?v=32');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {
