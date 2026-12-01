@@ -36,43 +36,43 @@
   const AVATAR_PRESETS = [
     {
       id: 'webtoon_boy',
-      label: '✨ 순정만화 안경남주 (추천)',
-      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'amber', expression: 'smile', hairColor: 'black', outfitColor: '#1c1e29', bottomColor: '#1e293b', accessory: 'horn_glasses' }
-    },
-    {
-      id: 'lovely_wave',
-      label: '🌸 순정만화 여주 (롱헤어)',
-      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'necklace' }
-    },
-    {
-      id: 'dandy_suit',
-      label: '👔 댄디 미소년 (형제)',
-      config: { vrmModel: 'sample_c', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'none' }
-    },
-    {
-      id: 'tweed_bob',
-      label: '💎 시스루 단발 여주 (자켓)',
-      config: { vrmModel: 'sample_b', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'earcuff' }
+      label: '👦 남자 기본',
+      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'none' }
     },
     {
       id: 'trench_chic',
-      label: '🧥 지적인 금테안경 남주',
-      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'emerald', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'wire_glasses' }
+      label: '👓 남자 금테안경',
+      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'wire_glasses' }
+    },
+    {
+      id: 'dandy_suit',
+      label: '🕶️ 남자 뿔테안경',
+      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'horn_glasses' }
     },
     {
       id: 'elder_suit',
-      label: '🎩 품격 실버정장 (장로·집사)',
-      config: { vrmModel: 'sample_c', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'original', expression: 'smile', hairColor: 'silver', outfitColor: '#1e293b', bottomColor: '#18181b', accessory: 'wire_glasses' }
+      label: '🙏 남자 기도모드',
+      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'pray', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'necklace' }
+    },
+    {
+      id: 'lovely_wave',
+      label: '👧 여자 기본',
+      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'none' }
+    },
+    {
+      id: 'tweed_bob',
+      label: '✝️ 여자 목걸이',
+      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'necklace' }
     },
     {
       id: 'kwonsa_grace',
-      label: '🌺 우아한 장발 자매 (시노)',
-      config: { vrmModel: 'shino', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'amber', expression: 'smile', hairColor: 'espresso', outfitColor: '#6d28d9', bottomColor: '#1e1b4b', accessory: 'necklace' }
+      label: '🙏 여자 기도모드',
+      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'original', expression: 'pray', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'earcuff' }
     },
     {
       id: 'cute_somy',
-      label: '🧸 귀여운 보브소녀 (비타)',
-      config: { vrmModel: 'vita', bodyStyle: 'cute', skinTone: 'porcelain', eyeColor: 'rose', expression: 'joy', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'horn_glasses' }
+      label: '🧸 아담 SD 여자',
+      config: { vrmModel: 'sample_a', bodyStyle: 'cute', skinTone: 'porcelain', eyeColor: 'original', expression: 'joy', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'wire_glasses' }
     },
     // 하위 호환 ID 매핑
     {
