@@ -120,6 +120,12 @@ export interface ChapelWorldState {
             updatedAt: string;
         }
     >;
+    bgm?: {
+        type: 'youtube' | 'none';
+        youtubeId?: string;
+        senderName?: string;
+        updatedAt?: string;
+    };
 }
 
 const DEFAULT_WORLD_STATE: ChapelWorldState = {
@@ -745,6 +751,16 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ success: true, userAvatars: state.userAvatars });
             }
             return NextResponse.json({ success: false, error: 'Missing userId or avatarConfig' }, { status: 400 });
+        } else if (action === 'save_bgm') {
+            const type = payload?.type === 'youtube' ? 'youtube' : 'none';
+            const youtubeId = String(payload?.youtubeId || '').trim().slice(0, 24);
+            const senderName = String(payload?.senderName || '관리자').trim().slice(0, 24);
+            state.bgm =
+                type === 'youtube' && youtubeId
+                    ? { type: 'youtube', youtubeId, senderName, updatedAt: getKoreaTimeStamp() }
+                    : { type: 'none' };
+            await saveStateToDb(state, churchId);
+            return NextResponse.json({ success: true, bgm: state.bgm });
         }
 
         return NextResponse.json({ success: false, error: 'Invalid action' }, { status: 400 });

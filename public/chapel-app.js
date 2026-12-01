@@ -1909,9 +1909,12 @@
           if (e.streams && e.streams[0]) {
             screenShareVideo.srcObject = e.streams[0];
             screenShareVideo.play().catch(() => {});
-            boardState.mode = 'screenshare';
+            if (boardState.mode !== 'webcam') boardState.mode = 'screenshare';
             syncLiveMediaDock();
-            toast('🖥️ 인도자의 실시간 PC 화면(PPT) 공유가 시작되었습니다!');
+            renderBoardSurface();
+            toast(boardState.mode === 'webcam'
+              ? '📹 인도자의 실시간 카메라 화면이 칠판에 공유되었습니다!'
+              : '🖥️ 인도자의 실시간 PC 화면(PPT) 공유가 시작되었습니다!');
           }
         };
 
@@ -1991,7 +1994,12 @@
       localScreenStream.getTracks().forEach((t) => t.stop());
       localScreenStream = null;
     }
+    if (webcamStream) {
+      webcamStream.getTracks().forEach((t) => t.stop());
+      webcamStream = null;
+    }
     screenShareVideo.srcObject = null;
+    if (webcamVideo) webcamVideo.srcObject = null;
     for (const [remoteId, pc] of peerConnections.entries()) {
       broadcastEvent('rtc_signal', { fromId: myClientId, targetId: remoteId, type: 'stop' });
       try { pc.close(); } catch {}
@@ -2001,6 +2009,8 @@
     syncLiveMediaDock();
     renderBoardSurface();
     document.getElementById('btn-start-screenshare').textContent = '🖥️ 내 PC 화면(PPT·문서) 실시간 공유 시작';
+    const wbBtn = document.getElementById('btn-webcam-board');
+    if (wbBtn) wbBtn.textContent = '📹 내 카메라 칠판 송출';
   }
 
   // -------------------------------------------------------------------------
@@ -3854,7 +3864,25 @@
     if (listenerStatus) listenerStatus.textContent = '▶️ 기본 은혜 패드 기도반주가 실시간 재생 중입니다.';
   }
 
-  document.getElementById('btn-start-yt-bgm').addEventListener('click', () => {
+  function applySavedYoutubeBgm(bgmObj) {
+    if (!bgmObj || bgmObj.type !== 'youtube' || !bgmObj.youtubeId) return;
+    const vid = bgmObj.youtubeId;
+    stopAllBgm(false);
+    bgmType = 'youtube';
+    bgmYtIframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&playsinline=1&rel=0`;
+    const ytInp = document.getElementById('bgm-yt-input');
+    if (ytInp && !ytInp.value) ytInp.value = `https://youtu.be/${vid}`;
+    const miniLabel = document.getElementById('bgm-mini-label');
+    if (miniLabel) miniLabel.textContent = `🎵 ${bgmObj.senderName || '관리자'}의 추천 찬양`;
+    const wrap = document.getElementById('bgm-yt-wrap');
+    if (wrap) wrap.classList.remove('hidden');
+    const miniBar = document.getElementById('bgm-mini-bar');
+    if (miniBar) miniBar.classList.remove('hidden');
+    const listenerStatus = document.getElementById('bgm-listener-status');
+    if (listenerStatus) listenerStatus.textContent = `▶️ ${bgmObj.senderName || '관리자'}님이 등록한 유튜브 찬양이 연결되어 있습니다.`;
+  }
+
+  document.getElementById('btn-start-yt-bgm').addEventListener('click', async () => {
     if (!isUserLeaderOrAdmin()) {
       toast('🔒 배경 기도음악 설정 및 송출은 관리자/인도자만 가능합니다');
       return;
@@ -3863,20 +3891,16 @@
     const m = raw.match(/(?:v=|youtu\.be\/|embed\/|live\/|shorts\/)([a-zA-Z0-9_-]{11})/);
     const vid = m ? m[1] : raw;
     if (!vid) return;
-    stopAllBgm(false);
-    bgmType = 'youtube';
-    bgmYtIframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&loop=1&playlist=${vid}&playsinline=1&rel=0`;
-    document.getElementById('bgm-mini-label').textContent = '🎵 유튜브 기도음악 재생 중';
-    document.getElementById('bgm-yt-wrap').classList.remove('hidden');
-    document.getElementById('bgm-mini-bar').classList.remove('hidden');
-    // 모든 접속 성도에게 실시간 동기화 송출
+    applySavedYoutubeBgm({ type: 'youtube', youtubeId: vid, senderName: myName });
+    // 서버 DB 저장 (이후 입장하는 모든 성도도 언제든 재생 가능) + 실시간 접속자 동시 송출
+    await postChapelApi('save_bgm', { type: 'youtube', youtubeId: vid, senderName: myName });
     broadcastEvent('bgm_sync', {
       action: 'play_youtube',
       youtubeId: vid,
       senderName: myName
     });
     closeModal('bgm-modal');
-    toast('🎵 모든 접속 성도들에게 유튜브 기도음악이 동시 재생됩니다!');
+    toast('🎵 유튜브 찬양이 저장되어 현재 및 이후 접속 성도 모두 들을 수 있습니다!');
   });
 
   document.getElementById('bgm-file-input').addEventListener('change', async (e) => {
@@ -3942,21 +3966,34 @@
   });
 
   document.getElementById('btn-webcam-board').addEventListener('click', async () => {
-    if (boardState.mode === 'webcam') {
-      if (webcamStream) { webcamStream.getTracks().forEach((t) => t.stop()); webcamStream = null; }
-      boardState.mode = 'slide';
-      renderBoardSurface();
-      document.getElementById('btn-webcam-board').textContent = '📹 내 카메라 칠판 송출';
+    if (boardState.mode === 'webcam' || isSharingMyScreen) {
+      stopMyScreenShare();
+      broadcastEvent('board_sync', { mode: 'slide' });
+      toast('📹 카메라 칠판 송출을 중지했습니다');
       return;
     }
     try {
-      webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacingMode, width: 640, height: 360 } });
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacingMode, width: 640, height: 360 }, audio: true });
+      } catch {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacingMode, width: 640, height: 360 } });
+      }
       webcamVideo.srcObject = webcamStream;
       await webcamVideo.play();
+      localScreenStream = webcamStream;
+      isSharingMyScreen = true;
+      screenShareVideo.srcObject = webcamStream;
+      screenShareVideo.play().catch(() => {});
       boardState.mode = 'webcam';
+      syncLiveMediaDock();
+      renderBoardSurface();
+      for (const remoteId of onlinePeers.keys()) {
+        initiateScreenShareOfferTo(remoteId);
+      }
+      broadcastEvent('board_sync', { mode: 'webcam' });
       document.getElementById('btn-webcam-board').textContent = '⏹️ 카메라 송출 중지';
       closeModal('board-modal');
-      toast('📹 내 카메라 화면이 방 정면 3D 스크린에 실시간 투사됩니다!');
+      toast('📹 내 카메라 화면이 방 정면 3D 스크린과 접속 성도들에게 실시간 송출됩니다!');
     } catch {
       toast('⚠️ HTTPS 환경에서 카메라 권한을 허용해주세요');
     }
@@ -4779,6 +4816,9 @@
         worldState = res.state;
         if (worldState.sarangbangs && worldState.sarangbangs.length > 0) {
           currentSarangId = worldState.sarangbangs[0].id;
+        }
+        if (worldState.bgm && worldState.bgm.type === 'youtube' && worldState.bgm.youtubeId) {
+          applySavedYoutubeBgm(worldState.bgm);
         }
 
         // 서버에 저장된 내 캐릭터 설정이 있다면 동기화 복원
