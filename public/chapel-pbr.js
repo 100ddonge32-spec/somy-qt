@@ -2175,7 +2175,23 @@
     //     (미켈란젤로의 피에타 / 부활하신 그리스도상 / 뒤러의 기도하는 손)
     // =========================================================================
 
-    // GLB 조각상 공통 로더 헬퍼
+    // 조각상 전용 카라라 대리석 재질 (양면 렌더링 + 은은한 대리석 반사광으로 어두운 음영 방지)
+    sculptureMarbleMaterial(tintHex = 0xf8f6f2) {
+      const base = this.carraraMarbleMaterial();
+      return new THREE.MeshStandardMaterial({
+        map: base.map,
+        color: tintHex,
+        roughness: 0.34,
+        metalness: 0.04,
+        side: THREE.DoubleSide,
+        envMap: this.envMap,
+        envMapIntensity: 0.85,
+        emissive: 0x26221d,
+        emissiveIntensity: 0.22
+      });
+    }
+
+    // GLB 조각상 공통 로더 헬퍼 (노말/UV 자동 보정 포함)
     _loadSculptureGLB(url, grp, topY, material, rotY = 0) {
       if (!window.GLTFLoader) return;
       const loader = new window.GLTFLoader();
@@ -2184,7 +2200,20 @@
         (gltf) => {
           const model = gltf.scene;
           model.traverse((child) => {
-            if (child.isMesh) {
+            if (child.isMesh && child.geometry) {
+              if (!child.geometry.attributes.normal) {
+                child.geometry.computeVertexNormals();
+              }
+              if (!child.geometry.attributes.uv && child.geometry.attributes.position) {
+                const pos = child.geometry.attributes.position;
+                const uvs = new Float32Array(pos.count * 2);
+                for (let i = 0; i < pos.count; i++) {
+                  const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+                  uvs[i * 2] = Math.atan2(x, z) / (Math.PI * 2) + 0.5;
+                  uvs[i * 2 + 1] = y * 0.45;
+                }
+                child.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+              }
               child.material = material;
               child.castShadow = true;
               child.receiveShadow = true;
@@ -2266,26 +2295,21 @@
     // 1) 🗿 미켈란젤로의 '피에타' (Michelangelo's Pietà) - 100% 3D 입체 조각상
     createPietaSculpture() {
       const { group: grp, topY } = this._createPedestal(2.4, 1.7, 0.85, '미켈란젤로 · 피에타 (Pietà)', '성 베드로 대성당 소장 · 1499');
-      this._loadSculptureGLB('/models/sculptures/pieta.glb', grp, topY, this.carraraMarbleMaterial(), 0);
+      this._loadSculptureGLB('/models/sculptures/pieta.glb', grp, topY, this.sculptureMarbleMaterial(0xfbf9f5), 0);
       return grp;
     }
 
     // 2) ✝️ 부활하신 그리스도상 (The Risen Christ) - 100% 3D 입체 조각상
     createChristusSculpture() {
       const { group: grp, topY } = this._createPedestal(1.4, 1.3, 0.90, '부활하신 그리스도상 (Christus)', '요한복음 11:25 · 나는 부활이요 생명이니');
-      this._loadSculptureGLB('/models/sculptures/christus.glb', grp, topY, this.carraraMarbleMaterial(), 0);
+      this._loadSculptureGLB('/models/sculptures/christus.glb', grp, topY, this.sculptureMarbleMaterial(0xfbf9f5), 0);
       return grp;
     }
 
     // 3) 🙏 알브레히트 뒤러의 '기도하는 손' (Praying Hands) - 100% 3D 입체 조각상
     createPrayingHandsSculpture() {
       const { group: grp, topY } = this._createPedestal(1.3, 1.3, 0.88, '뒤러 · 기도하는 손 (Praying Hands)', '데살로니가전서 5:17 · 쉬지 말고 기도하라');
-      const bronzeMarble = new THREE.MeshStandardMaterial({
-        color: 0xd6cfc2,
-        roughness: 0.34,
-        metalness: 0.08
-      });
-      this._loadSculptureGLB('/models/sculptures/praying_hands.glb', grp, topY, bronzeMarble, Math.PI * 0.18);
+      this._loadSculptureGLB('/models/sculptures/praying_hands.glb', grp, topY, this.sculptureMarbleMaterial(0xede6da), Math.PI * 0.18);
       return grp;
     }
   }
