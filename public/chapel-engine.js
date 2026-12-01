@@ -51,8 +51,8 @@
     },
     {
       id: 'elder_suit',
-      label: '🙏 남자 기도모드',
-      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'pray', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'necklace' }
+      label: '✝️ 남자 목걸이',
+      config: { vrmModel: 'fumiriya', bodyStyle: 'model', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'necklace' }
     },
     {
       id: 'lovely_wave',
@@ -66,13 +66,13 @@
     },
     {
       id: 'kwonsa_grace',
-      label: '🙏 여자 기도모드',
-      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'original', expression: 'pray', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'earcuff' }
+      label: '👓 여자 금테안경',
+      config: { vrmModel: 'sample_a', bodyStyle: 'model', skinTone: 'warm', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'wire_glasses' }
     },
     {
       id: 'cute_somy',
       label: '🧸 아담 SD 여자',
-      config: { vrmModel: 'sample_a', bodyStyle: 'cute', skinTone: 'porcelain', eyeColor: 'original', expression: 'joy', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'wire_glasses' }
+      config: { vrmModel: 'sample_a', bodyStyle: 'cute', skinTone: 'porcelain', eyeColor: 'original', expression: 'smile', hairColor: 'original', outfitColor: 'original', bottomColor: 'original', accessory: 'earcuff' }
     },
     // 하위 호환 ID 매핑
     {

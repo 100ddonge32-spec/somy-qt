@@ -1437,23 +1437,6 @@
                   🧍 전신 보기
                 </button>
               </div>
-              <div class="absolute bottom-2 inset-x-2 flex justify-center gap-1 pointer-events-auto">
-                <button type="button" data-qexpr="smile"
-                  class="quick-expr-chip px-2 py-0.5 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold cursor-pointer">😊
-                  미소</button>
-                <button type="button" data-qexpr="joy"
-                  class="quick-expr-chip px-2 py-0.5 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold cursor-pointer">😄
-                  기쁨</button>
-                <button type="button" data-qexpr="pray"
-                  class="quick-expr-chip px-2 py-0.5 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold cursor-pointer">🙏
-                  기도</button>
-                <button type="button" data-qexpr="grace"
-                  class="quick-expr-chip px-2 py-0.5 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold cursor-pointer">✨
-                  은혜</button>
-                <button type="button" data-qexpr="wink"
-                  class="quick-expr-chip px-2 py-0.5 rounded-full bg-black/70 hover:bg-amber-400 hover:text-slate-950 text-[11px] font-bold cursor-pointer">😉
-                  윙크</button>
-              </div>
             </div>
 
             <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 space-y-2">
@@ -1492,21 +1475,19 @@
               <!-- 원터치 추천 프리셋 (남/여 심플) -->
               <div id="avatar-preset-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
 
-              <!-- 4대 카테고리 심플 탭 -->
-              <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-700">
-                <button type="button" data-avtab="body" class="av-studio-tab py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">1. 얼굴색·비율</button>
-                <button type="button" data-avtab="expr" class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">2. 표정</button>
-                <button type="button" data-avtab="hair" class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">3. 패션 무드</button>
-                <button type="button" data-avtab="fashion" class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">4. 악세사리</button>
+              <!-- 2대 카테고리 심플 탭 -->
+              <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-700">
+                <button type="button" data-avtab="body" class="av-studio-tab py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">1. 비율 · 톤</button>
+                <button type="button" data-avtab="fashion" class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">2. 악세사리</button>
               </div>
 
-              <!-- 탭 1: 얼굴색 · 체형 비율 -->
+              <!-- 탭 1: 체형 비율 · 톤 -->
               <div id="avpane-body"
                 class="av-studio-pane p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2.5">
                 <div>
-                  <div class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎨 얼굴색 / 피부 톤</div>
+                  <div class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎨 전체 톤</div>
                   <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-avkey="skinTone" data-avval="porcelain" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 순백 원본</button>
+                    <button type="button" data-avkey="skinTone" data-avval="porcelain" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 원본 톤</button>
                     <button type="button" data-avkey="skinTone" data-avval="warm" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🌸 화사 웜톤</button>
                     <button type="button" data-avkey="skinTone" data-avval="tan" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">☀️ 건강 태닝</button>
                   </div>
@@ -1520,39 +1501,10 @@
                 </div>
               </div>
 
-              <!-- 탭 2: 표정 6종 -->
-              <div id="avpane-expr"
-                class="hidden av-studio-pane p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
-                <div class="text-[11px] font-extrabold text-slate-200">실시간 표정 (눈 깜빡임 · 기도 눈감기 · 윙크 지원)</div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <button type="button" data-avkey="expression" data-avval="smile" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">😊 다정한 미소</button>
-                  <button type="button" data-avkey="expression" data-avval="joy" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">😄 환한 기쁨</button>
-                  <button type="button" data-avkey="expression" data-avval="pray" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">🙏 경건한 기도</button>
-                  <button type="button" data-avkey="expression" data-avval="grace" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 은혜 충만</button>
-                  <button type="button" data-avkey="expression" data-avval="wink" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">😉 윙크</button>
-                  <button type="button" data-avkey="expression" data-avval="calm" class="av-opt-btn p-2.5 rounded-xl border text-xs font-extrabold cursor-pointer">😌 차분 기본</button>
-                </div>
-              </div>
-
-              <!-- 탭 3: 패션 무드 컬러 -->
-              <div id="avpane-hair"
-                class="hidden av-studio-pane p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
-                <div class="text-[11px] font-extrabold text-amber-200">👔 패션 · 전체 컬러 무드 선택</div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <button type="button" data-avkey="outfitColor" data-avval="original" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 원본 컬러</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#93c5fd" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#93c5fd] border border-white/40"></span>스카이블루</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#fef3c7" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#fef3c7] border border-white/40"></span>크림아이보리</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#64748b" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#64748b] border border-white/40"></span>모던슬레이트</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#f9a8d4" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#f9a8d4] border border-white/40"></span>로즈핑크</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#c4b5fd" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#c4b5fd] border border-white/40"></span>라벤더</button>
-                  <button type="button" data-avkey="outfitColor" data-avval="#6ee7b7" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-bold cursor-pointer flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#6ee7b7] border border-white/40"></span>민트그린</button>
-                </div>
-              </div>
-
-              <!-- 탭 4: 악세사리 (안경 · 목걸이 · 이어커프) -->
+              <!-- 탭 2: 악세사리 (안경 · 목걸이 · 이어커프) -->
               <div id="avpane-fashion"
                 class="hidden av-studio-pane p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
-                <div class="text-[11px] font-extrabold text-amber-200">👓 안경 · 십자가 목걸이 · 이어커프 (캐릭터 맞춤 크기/위치)</div>
+                <div class="text-[11px] font-extrabold text-amber-200">👓 안경 · 십자가 목걸이 · 이어커프</div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <button type="button" data-avkey="accessory" data-avval="none" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🚫 없음 (기본)</button>
                   <button type="button" data-avkey="accessory" data-avval="wire_glasses" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">👓 금테 안경</button>
@@ -1847,10 +1799,10 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=28');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=28');
-      await loadScriptSequential('/chapel-engine.js?v=28');
-      await loadScriptSequential('/chapel-app.js?v=28');
+      await loadScriptSequential('/chapel-pbr.js?v=29');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=29');
+      await loadScriptSequential('/chapel-engine.js?v=29');
+      await loadScriptSequential('/chapel-app.js?v=29');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {

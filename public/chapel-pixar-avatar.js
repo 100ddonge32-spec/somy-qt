@@ -233,7 +233,7 @@
       rec.bones['head'].scale.setScalar(isCute ? 1.15 : 1.0);
     }
 
-    // 얼굴색/피부톤 & 패션 컬러 무드 적용
+    // 전체 톤 적용
     const SKIN_TINT = {
       porcelain: '#ffffff',
       warm: '#ffe8d2',
@@ -241,10 +241,6 @@
       honey: '#e0b388'
     };
     _cSkin.set(SKIN_TINT[cfg.skinTone] || '#ffffff');
-    if (cfg.outfitColor && cfg.outfitColor !== 'original' && cfg.outfitColor.startsWith('#')) {
-      _cFashion.set(cfg.outfitColor);
-      _cSkin.lerp(_cFashion, 0.36);
-    }
     if (rec.matList) {
       rec.matList.forEach((m) => {
         if (m && m.color) {
@@ -288,23 +284,14 @@
     const hips = rec.bones['hips'];
     const baseHipsY = rec.baseHipsY || 0.06;
 
-    // 1) 표정(눈꺼풀 깜빡임 / 기도 / 윙크) 반영
+    // 1) 자연스러운 자동 눈 깜빡임
     const autoBlink = ((elapsed + blinkOffset) % 4.3) > 4.16;
     if (rec.eyeLids && rec.eyeLids.length === 2) {
-      const [lidL, lidR] = rec.eyeLids;
-      if (expr === 'pray') {
-        lidL.visible = true; lidL.scale.y = 0.85;
-        lidR.visible = true; lidR.scale.y = 0.85;
-      } else if (expr === 'wink') {
-        lidL.visible = autoBlink; lidL.scale.y = 0.85;
-        lidR.visible = true; lidR.scale.y = 0.85;
-      } else {
-        lidL.visible = autoBlink; lidL.scale.y = 0.85;
-        lidR.visible = autoBlink; lidR.scale.y = 0.85;
-      }
+      rec.eyeLids[0].visible = autoBlink; rec.eyeLids[0].scale.y = 0.85;
+      rec.eyeLids[1].visible = autoBlink; rec.eyeLids[1].scale.y = 0.85;
     }
-    const exprHeadX = expr === 'pray' ? 0.14 : (expr === 'joy' ? -0.05 : 0);
-    const exprHeadZ = expr === 'wink' ? 0.07 : (expr === 'grace' ? -0.06 : 0);
+    const exprHeadX = 0;
+    const exprHeadZ = 0;
 
     if (pose === 'sit') {
       // 벤치/소파 쿠션 높이에 자연스럽게 착석
