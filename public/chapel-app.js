@@ -803,6 +803,8 @@
     document.getElementById('btn-sarang-Menu').classList.toggle('hidden', zoneId !== 'sarangbang');
     document.getElementById('btn-bible-reader').classList.toggle('hidden', zoneId !== 'bible');
     document.getElementById('btn-yes-tongdok-quick').classList.toggle('hidden', zoneId !== 'bible');
+    const bibleQuickBar = document.getElementById('bible-room-quickbar');
+    if (bibleQuickBar) bibleQuickBar.classList.toggle('hidden', zoneId !== 'bible');
     document.getElementById('btn-qt-academy').classList.toggle('hidden', zoneId !== 'qt');
     document.getElementById('btn-candle-board').classList.toggle('hidden', zoneId !== 'sanctuary' && zoneId !== 'prayer');
     const prayerGalBtn = document.getElementById('btn-prayer-gallery');
@@ -3090,6 +3092,55 @@
       b.className = act
         ? 'plan-chaps-btn px-4 py-2 rounded-xl bg-amber-400 border-2 border-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer shadow-sm'
         : 'plan-chaps-btn px-4 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200 text-xs font-bold cursor-pointer';
+    });
+    document.querySelectorAll('.bible-qplan-btn').forEach((b) => {
+      const act = b.getAttribute('data-qplan') === biblePlanType;
+      b.className = act
+        ? 'bible-qplan-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer shadow'
+        : 'bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600';
+    });
+  }
+
+  document.querySelectorAll('.bible-qplan-btn').forEach((b) => {
+    b.addEventListener('click', async () => {
+      biblePlanType = b.getAttribute('data-qplan') || 'chronological';
+      biblePlanDay = 1;
+      updateBiblePlanPreview();
+      await launchPlanPortion(false);
+    });
+  });
+
+  const btnOpenPlanTab = document.getElementById('btn-open-plan-tab');
+  if (btnOpenPlanTab) {
+    btnOpenPlanTab.addEventListener('click', () => switchBibleTab('plan'));
+  }
+
+  const btnQuickPlan = document.getElementById('btn-quick-bible-plan');
+  if (btnQuickPlan) {
+    btnQuickPlan.addEventListener('click', () => {
+      switchBibleTab('plan');
+      openModal('bible-modal');
+    });
+  }
+  const btnQuickRead = document.getElementById('btn-quick-bible-read');
+  if (btnQuickRead) {
+    btnQuickRead.addEventListener('click', () => {
+      switchBibleTab('book');
+      openModal('bible-modal');
+    });
+  }
+  const btnQuickAudio = document.getElementById('btn-quick-bible-audio');
+  if (btnQuickAudio) {
+    btnQuickAudio.addEventListener('click', async () => {
+      openModal('bible-modal');
+      await launchPlanPortion(true);
+    });
+  }
+  const btnQuickYes = document.getElementById('btn-quick-bible-yes');
+  if (btnQuickYes) {
+    btnQuickYes.addEventListener('click', () => {
+      switchBibleTab('board');
+      openModal('bible-modal');
     });
   }
 

@@ -377,6 +377,27 @@
           </button>
         </div>
       </div>
+
+      <!-- 📖 성경통독방 전용 상시 원터치 바로가기 바 (장년 성도분들도 한눈에 바로 선택 가능) -->
+      <div id="bible-room-quickbar"
+        class="hidden pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-2xl bg-slate-950/90 backdrop-blur-md border-2 border-amber-400/70 shadow-2xl mx-auto">
+        <button id="btn-quick-bible-plan" type="button"
+          class="px-3 sm:px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black cursor-pointer shadow-lg">
+          📅 통독 방식 선택
+        </button>
+        <button id="btn-quick-bible-read" type="button"
+          class="px-3 sm:px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-black cursor-pointer shadow-lg">
+          📖 성경 읽기
+        </button>
+        <button id="btn-quick-bible-audio" type="button"
+          class="px-3 sm:px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs sm:text-sm font-black cursor-pointer shadow-lg">
+          🔊 바로 음성통독
+        </button>
+        <button id="btn-quick-bible-yes" type="button"
+          class="px-3 sm:px-4 py-2 rounded-xl bg-white hover:bg-amber-50 text-slate-900 text-xs sm:text-sm font-extrabold cursor-pointer shadow">
+          🙌 예스통독
+        </button>
+      </div>
     </div>
 
     <!-- ☕ 루프탑 카페 전용: 사계절·날씨 산과 바다 실사 파노라마 전환 바 (버튼 클릭 시에만 나타나는 플로팅 드롭다운) -->
@@ -847,6 +868,25 @@
 
         <!-- [통독 탭 1] 실물 성경책 양면/단면 펼침 리더 & 아나운서 HD 음성 통독 플레이어 -->
         <div id="bmtab-book" class="bible-mtab-pane space-y-2.5">
+          <!-- 장년 성도 원터치 통독 방식 선택 바 -->
+          <div id="bible-quick-plan-bar"
+            class="flex flex-wrap items-center justify-between gap-1.5 bg-amber-950/50 p-2 rounded-xl border border-amber-400/50">
+            <span class="text-xs font-extrabold text-amber-300 px-1">📅 통독 방식:</span>
+            <div class="flex flex-wrap items-center gap-1.5 flex-1">
+              <button type="button" data-qplan="chronological"
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">⏳ 연대기순</button>
+              <button type="button" data-qplan="canonical"
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">📖 순서정독</button>
+              <button type="button" data-qplan="balanced"
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">⚖️ 균형통독</button>
+              <button type="button" data-qplan="nt_psalms"
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">🌱 신약·시편</button>
+            </div>
+            <button type="button" id="btn-open-plan-tab"
+              class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shrink-0">
+              ⚙️ 분량·코스 설정
+            </button>
+          </div>
           <!-- 권/장 선택 & 글자크기 바 -->
           <div
             class="flex flex-wrap items-center justify-between gap-2 bg-slate-800 p-2.5 rounded-xl border border-slate-600">
@@ -1799,10 +1839,10 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=29');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=29');
-      await loadScriptSequential('/chapel-engine.js?v=29');
-      await loadScriptSequential('/chapel-app.js?v=29');
+      await loadScriptSequential('/chapel-pbr.js?v=30');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=30');
+      await loadScriptSequential('/chapel-engine.js?v=30');
+      await loadScriptSequential('/chapel-app.js?v=30');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {
