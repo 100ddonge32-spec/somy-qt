@@ -610,11 +610,11 @@
 
     if (cfg.accessory === 'earcuff') {
       const cuffGroup = new THREE.Group();
-      // 귀 카틀리지 로컬 위치 (눈/이마 앞머리 오프셋에 영향받지 않도록 귀 관상면 좌표 사용)
-      cuffGroup.position.set(0, 0.055, -0.015);
+      // 귀 카틀리지 로컬 위치 (Pixar GLB 및 VRM 모두 귀 옆면에 정렬)
+      cuffGroup.position.set(0, rec.isGlbPixar ? 0.042 : 0.055, rec.isGlbPixar ? -0.005 : -0.015);
       cuffGroup.rotation.set(0, Math.PI, 0);
       const cuffMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.18 });
-      const earX = (rec.eyeHalfSpan || 0.032) * 2.55;
+      const earX = (rec.eyeHalfSpan || 0.032) * (rec.isGlbPixar ? 3.2 : 2.55);
       [-0.004, -0.016].forEach((cy) => {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0075, 0.0018, 8, 14), cuffMat);
         ring.position.set(earX, cy, -0.012);

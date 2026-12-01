@@ -133,10 +133,30 @@
 
     const accessoryAnchor = new THREE.Group();
     accessoryAnchor.rotation.y = Math.PI;
+    accessoryAnchor.scale.setScalar(1 / targetHeight);
     headBone.add(accessoryAnchor);
 
     const neckAnchor = new THREE.Group();
+    neckAnchor.scale.setScalar(1 / targetHeight);
     neckBone.add(neckAnchor);
+
+    // 표정(기도 눈감기 / 윙크 / 자동 깜빡임)용 3D 눈꺼풀 오버레이
+    const eyeLidAnchor = new THREE.Group();
+    eyeLidAnchor.scale.setScalar(1 / targetHeight);
+    headBone.add(eyeLidAnchor);
+    const lidMat = new THREE.MeshStandardMaterial({
+      color: 0xf4cbb4,
+      roughness: 0.65,
+      metalness: 0.02
+    });
+    const eyeLids = [-1, 1].map((side) => {
+      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 10), lidMat);
+      lid.position.set(side * 0.025, isFemale ? 0.044 : 0.048, isFemale ? 0.072 : 0.068);
+      lid.scale.set(1.15, 0.05, 0.55);
+      lid.visible = false;
+      eyeLidAnchor.add(lid);
+      return lid;
+    });
 
     const cupGroup = new THREE.Group();
     const cupBody = new THREE.Mesh(
@@ -179,11 +199,13 @@
       parentWorldQuats,
       parentWorldQuatsInv,
       matList,
+      eyeLids,
+      lidMat,
       matSnapshots: [],
       baseHipsY: restPos['hips'] ? restPos['hips'].y : 0.06,
       headRaw: headBone,
-      eyeBridgeLocal: new THREE.Vector3(0, 0.04, -0.09),
-      eyeHalfSpan: 0.024,
+      eyeBridgeLocal: new THREE.Vector3(0, isFemale ? 0.042 : 0.046, isFemale ? -0.092 : -0.088),
+      eyeHalfSpan: 0.021,
       accessoryAnchor,
       neckAnchor,
       cupGroup,
@@ -200,12 +222,40 @@
     return rec;
   }
 
+  const _cSkin = new THREE.Color();
+  const _cFashion = new THREE.Color();
+
   function applyPixarStyle(rec, cfg) {
     if (!rec || !rec.isGlbPixar) return false;
     const isCute = cfg.bodyStyle === 'cute';
     rec.wrapper.scale.setScalar(isCute ? 0.90 : 1.0);
     if (rec.bones['head']) {
       rec.bones['head'].scale.setScalar(isCute ? 1.15 : 1.0);
+    }
+
+    // 얼굴색/피부톤 & 패션 컬러 무드 적용
+    const SKIN_TINT = {
+      porcelain: '#ffffff',
+      warm: '#ffe8d2',
+      tan: '#e0b388',
+      honey: '#e0b388'
+    };
+    _cSkin.set(SKIN_TINT[cfg.skinTone] || '#ffffff');
+    if (cfg.outfitColor && cfg.outfitColor !== 'original' && cfg.outfitColor.startsWith('#')) {
+      _cFashion.set(cfg.outfitColor);
+      _cSkin.lerp(_cFashion, 0.36);
+    }
+    if (rec.matList) {
+      rec.matList.forEach((m) => {
+        if (m && m.color) {
+          m.color.copy(_cSkin);
+          m.needsUpdate = true;
+        }
+      });
+    }
+    if (rec.lidMat) {
+      const LID_HEX = { porcelain: '#f4cbb4', warm: '#eac0a2', tan: '#cfa078', honey: '#cfa078' };
+      rec.lidMat.color.set(LID_HEX[cfg.skinTone] || '#f4cbb4');
     }
     return true;
   }
@@ -228,6 +278,7 @@
 
   function animatePixarRecord(rec, opts, dt, elapsed) {
     if (!rec || !rec.isGlbPixar || !rec.bones) return false;
+    const expr = (opts.cfg && opts.cfg.expression) || 'smile';
     const pose = opts.pose || 'stand';
     const moving = !!opts.moving;
     const walkPhase = opts.walkPhase || 0;
@@ -236,6 +287,24 @@
     const breathe = Math.sin(elapsed * 2.1 + blinkOffset) * 0.015;
     const hips = rec.bones['hips'];
     const baseHipsY = rec.baseHipsY || 0.06;
+
+    // 1) 표정(눈꺼풀 깜빡임 / 기도 / 윙크) 반영
+    const autoBlink = ((elapsed + blinkOffset) % 4.3) > 4.16;
+    if (rec.eyeLids && rec.eyeLids.length === 2) {
+      const [lidL, lidR] = rec.eyeLids;
+      if (expr === 'pray') {
+        lidL.visible = true; lidL.scale.y = 0.85;
+        lidR.visible = true; lidR.scale.y = 0.85;
+      } else if (expr === 'wink') {
+        lidL.visible = autoBlink; lidL.scale.y = 0.85;
+        lidR.visible = true; lidR.scale.y = 0.85;
+      } else {
+        lidL.visible = autoBlink; lidL.scale.y = 0.85;
+        lidR.visible = autoBlink; lidR.scale.y = 0.85;
+      }
+    }
+    const exprHeadX = expr === 'pray' ? 0.14 : (expr === 'joy' ? -0.05 : 0);
+    const exprHeadZ = expr === 'wink' ? 0.07 : (expr === 'grace' ? -0.06 : 0);
 
     if (pose === 'sit') {
       // 벤치/소파 쿠션 높이에 자연스럽게 착석
@@ -295,7 +364,7 @@
       if (hips) hips.position.y = baseHipsY + breathe * 0.25;
       setBoneChar(rec, 'spine', 0, 0, 0);
       setBoneChar(rec, 'chest', breathe * 0.5, 0, 0);
-      setBoneChar(rec, 'head', breathe * 0.4, Math.sin(elapsed * 0.65 + blinkOffset) * 0.08, 0);
+      setBoneChar(rec, 'head', breathe * 0.4 + exprHeadX, Math.sin(elapsed * 0.65 + blinkOffset) * 0.08, exprHeadZ);
 
       setBoneChar(rec, 'thigh.L', 0, 0, 0);
       setBoneChar(rec, 'thigh.R', 0, 0, 0);
