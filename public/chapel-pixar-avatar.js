@@ -1,7 +1,7 @@
 /* =========================================================================
  * 소미 3D 온라인 캠퍼스 — 리깅된 픽사풍 3D GLB 캐릭터 로더 & 스켈레톤 애니메이터
  * - /models/avatars/pixar_male.glb (2.2MB) & pixar_female.glb (2.4MB)
- * - SkeletonUtils.clone()으로 아바타별 독립 스켈레톤 유지 + 걷기/앉기/무릎기도 본 애니메이션
+ * - 캐릭터 루트 좌표계(X=좌우, Y=상하, Z=전후) 기준 본 회전 변환으로 자연스러운 팔/다리/착석 모션 구현
  * ========================================================================= */
 (function () {
   const THREE = window.THREE;
@@ -33,14 +33,6 @@
     return glbCache.get(url);
   }
 
-  function hexToInt(hex, fallback) {
-    if (typeof hex === 'string' && hex.startsWith('#')) {
-      const n = parseInt(hex.slice(1), 16);
-      if (!Number.isNaN(n)) return n;
-    }
-    return fallback;
-  }
-
   function buildRiggedAvatar(rawScene, isFemale) {
     const cloned = (window.SkeletonUtils && window.SkeletonUtils.clone)
       ? window.SkeletonUtils.clone(rawScene)
@@ -49,6 +41,8 @@
     const bones = {};
     const restQuats = {};
     const restPos = {};
+    const parentWorldQuats = {};
+    const parentWorldQuatsInv = {};
     const matList = [];
 
     cloned.traverse((obj) => {
@@ -57,7 +51,6 @@
         obj.receiveShadow = true;
         obj.frustumCulled = false;
         if (obj.material) {
-          // 아바타별 독립 재질 복제 (원본 PBR 텍스처 보존)
           const orig = Array.isArray(obj.material) ? obj.material : [obj.material];
           const clonedArr = orig.map((m) => {
             const c = m.clone();
@@ -67,12 +60,10 @@
           obj.material = Array.isArray(obj.material) ? clonedArr : clonedArr[0];
         }
       }
-      if (obj.isBone || obj.name) {
-        if (obj.name && !bones[obj.name]) {
-          bones[obj.name] = obj;
-          restQuats[obj.name] = obj.quaternion.clone();
-          restPos[obj.name] = obj.position.clone();
-        }
+      if (obj.name && !bones[obj.name]) {
+        bones[obj.name] = obj;
+        restQuats[obj.name] = obj.quaternion.clone();
+        restPos[obj.name] = obj.position.clone();
       }
     });
 
@@ -81,7 +72,22 @@
     cloned.scale.setScalar(targetHeight);
     cloned.position.set(0, 0.5 * targetHeight, 0);
 
-    // 악세사리 / 음료 컵 앵커
+    // 휴지 상태(Rest Pose)에서 각 본 부모의 캐릭터 루트 기준 월드 회전 저장
+    cloned.updateMatrixWorld(true);
+    const rootQuatInv = new THREE.Quaternion();
+    cloned.getWorldQuaternion(rootQuatInv).invert();
+
+    Object.keys(bones).forEach((name) => {
+      const b = bones[name];
+      const pq = new THREE.Quaternion();
+      if (b.parent) {
+        b.parent.getWorldQuaternion(pq);
+        pq.premultiply(rootQuatInv);
+      }
+      parentWorldQuats[name] = pq;
+      parentWorldQuatsInv[name] = pq.clone().invert();
+    });
+
     const headBone = bones['head'] || cloned;
     const neckBone = bones['neck'] || cloned;
     const handRBone = bones['hand.R'] || cloned;
@@ -131,6 +137,8 @@
       bones,
       restQuats,
       restPos,
+      parentWorldQuats,
+      parentWorldQuatsInv,
       matList,
       matSnapshots: [],
       baseHipsY: restPos['hips'] ? restPos['hips'].y : 0.06,
@@ -163,25 +171,20 @@
     return true;
   }
 
-  const _q = new THREE.Quaternion();
-  const _e = new THREE.Euler();
+  const _qChar = new THREE.Quaternion();
+  const _eChar = new THREE.Euler();
 
-  function setBoneDeltaWorld(rec, name, rx, ry, rz) {
+  // 캐릭터 루트 기준 축(+X=좌, +Y=상, +Z=전)으로 본을 정확히 회전
+  function setBoneChar(rec, name, rx, ry, rz) {
     const b = rec.bones[name];
     const rq = rec.restQuats[name];
-    if (!b || !rq) return;
-    _e.set(rx, ry, rz, 'XYZ');
-    _q.setFromEuler(_e);
-    b.quaternion.copy(_q).multiply(rq);
-  }
-
-  function setBoneDeltaLocal(rec, name, rx, ry, rz) {
-    const b = rec.bones[name];
-    const rq = rec.restQuats[name];
-    if (!b || !rq) return;
-    _e.set(rx, ry, rz, 'XYZ');
-    _q.setFromEuler(_e);
-    b.quaternion.copy(rq).multiply(_q);
+    const pw = rec.parentWorldQuats[name];
+    const pwi = rec.parentWorldQuatsInv[name];
+    if (!b || !rq || !pw || !pwi) return;
+    _eChar.set(rx, ry, rz, 'XYZ');
+    _qChar.setFromEuler(_eChar);
+    // Q_local = P_world^-1 * Q_char * P_world * restQuat
+    b.quaternion.copy(pwi).multiply(_qChar).multiply(pw).multiply(rq);
   }
 
   function animatePixarRecord(rec, opts, dt, elapsed) {
@@ -196,66 +199,75 @@
     const baseHipsY = rec.baseHipsY || 0.06;
 
     if (pose === 'sit') {
-      if (hips) hips.position.y = baseHipsY - 0.21;
-      setBoneDeltaWorld(rec, 'spine', -0.05, 0, 0);
-      setBoneDeltaWorld(rec, 'chest', breathe * 0.4, 0, 0);
-      setBoneDeltaWorld(rec, 'head', 0.04, Math.sin(elapsed * 0.8 + blinkOffset) * 0.06, 0);
-      setBoneDeltaWorld(rec, 'thigh.L', -1.35, 0.05, 0);
-      setBoneDeltaWorld(rec, 'thigh.R', -1.35, -0.05, 0);
-      setBoneDeltaLocal(rec, 'shin.L', 1.35, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.R', 1.35, 0, 0);
-      // 팔을 자연스럽게 내림
-      setBoneDeltaWorld(rec, 'upper_arm.L', -0.25, 0, -0.42);
-      setBoneDeltaLocal(rec, 'forearm.L', 0.55, 0, 0);
+      // 벤치/소파 쿠션 높이에 자연스럽게 착석
+      if (hips) hips.position.y = baseHipsY - 0.24;
+      setBoneChar(rec, 'spine', -0.04, 0, 0);
+      setBoneChar(rec, 'chest', breathe * 0.4, 0, 0);
+      setBoneChar(rec, 'head', 0.04, Math.sin(elapsed * 0.8 + blinkOffset) * 0.06, 0);
+
+      // 다리를 앞으로 90도 굽히고 무릎 아래를 수직으로 내림
+      setBoneChar(rec, 'thigh.L', -1.42, 0.06, 0);
+      setBoneChar(rec, 'thigh.R', -1.42, -0.06, 0);
+      setBoneChar(rec, 'shin.L', 1.42, 0, 0);
+      setBoneChar(rec, 'shin.R', 1.42, 0, 0);
+
+      // 팔을 몸 옆으로 자연스럽게 내리고 무릎 위로 살짝 모음
+      setBoneChar(rec, 'upper_arm.L', -0.24, 0, -0.52);
+      setBoneChar(rec, 'forearm.L', -0.65, 0, 0.15);
       if (sipTimer > 0) {
-        setBoneDeltaWorld(rec, 'upper_arm.R', -0.85, 0, 0.35);
-        setBoneDeltaLocal(rec, 'forearm.R', 1.15, 0, 0);
+        setBoneChar(rec, 'upper_arm.R', -0.78, 0, 0.40);
+        setBoneChar(rec, 'forearm.R', -1.15, 0, -0.25);
       } else {
-        setBoneDeltaWorld(rec, 'upper_arm.R', -0.25, 0, 0.42);
-        setBoneDeltaLocal(rec, 'forearm.R', 0.55, 0, 0);
+        setBoneChar(rec, 'upper_arm.R', -0.24, 0, 0.52);
+        setBoneChar(rec, 'forearm.R', -0.65, 0, -0.15);
       }
     } else if (pose === 'kneel') {
-      if (hips) hips.position.y = baseHipsY - 0.22;
-      setBoneDeltaWorld(rec, 'spine', 0.14, 0, 0);
-      setBoneDeltaWorld(rec, 'chest', 0.08, 0, 0);
-      setBoneDeltaWorld(rec, 'head', 0.26, 0, 0);
-      setBoneDeltaWorld(rec, 'thigh.L', -0.28, 0, 0);
-      setBoneDeltaWorld(rec, 'thigh.R', -0.28, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.L', 1.95, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.R', 1.95, 0, 0);
-      // 기도하는 손 포즈
-      setBoneDeltaWorld(rec, 'upper_arm.L', -0.75, 0.35, -0.35);
-      setBoneDeltaWorld(rec, 'upper_arm.R', -0.75, -0.35, 0.35);
-      setBoneDeltaLocal(rec, 'forearm.L', 1.15, 0, 0);
-      setBoneDeltaLocal(rec, 'forearm.R', 1.15, 0, 0);
+      if (hips) hips.position.y = baseHipsY - 0.23;
+      setBoneChar(rec, 'spine', 0.12, 0, 0);
+      setBoneChar(rec, 'chest', 0.08, 0, 0);
+      setBoneChar(rec, 'head', 0.24, 0, 0);
+      setBoneChar(rec, 'thigh.L', -0.25, 0, 0);
+      setBoneChar(rec, 'thigh.R', -0.25, 0, 0);
+      setBoneChar(rec, 'shin.L', 1.85, 0, 0);
+      setBoneChar(rec, 'shin.R', 1.85, 0, 0);
+      // 가슴 앞에 기도하는 손
+      setBoneChar(rec, 'upper_arm.L', -0.65, 0.30, -0.45);
+      setBoneChar(rec, 'upper_arm.R', -0.65, -0.30, 0.45);
+      setBoneChar(rec, 'forearm.L', -1.10, 0, 0.35);
+      setBoneChar(rec, 'forearm.R', -1.10, 0, -0.35);
     } else if (moving) {
-      const sw = Math.sin(walkPhase) * 0.48;
-      if (hips) hips.position.y = baseHipsY + Math.abs(Math.sin(walkPhase * 2)) * 0.018;
-      setBoneDeltaWorld(rec, 'spine', 0.04, 0, 0);
-      setBoneDeltaWorld(rec, 'chest', 0, Math.sin(walkPhase) * 0.05, 0);
-      setBoneDeltaWorld(rec, 'head', 0, -Math.sin(walkPhase) * 0.03, 0);
-      setBoneDeltaWorld(rec, 'thigh.L', sw, 0, 0);
-      setBoneDeltaWorld(rec, 'thigh.R', -sw, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.L', Math.max(0, -sw * 0.65), 0, 0);
-      setBoneDeltaLocal(rec, 'shin.R', Math.max(0, sw * 0.65), 0, 0);
-      setBoneDeltaWorld(rec, 'upper_arm.L', -sw * 0.75, 0, -0.45);
-      setBoneDeltaWorld(rec, 'upper_arm.R', sw * 0.75, 0, 0.45);
-      setBoneDeltaLocal(rec, 'forearm.L', 0.20, 0, 0);
-      setBoneDeltaLocal(rec, 'forearm.R', 0.20, 0, 0);
+      const sw = Math.sin(walkPhase) * 0.46;
+      if (hips) hips.position.y = baseHipsY + Math.abs(Math.sin(walkPhase * 2)) * 0.015;
+      setBoneChar(rec, 'spine', 0.04, 0, 0);
+      setBoneChar(rec, 'chest', 0, Math.sin(walkPhase) * 0.05, 0);
+      setBoneChar(rec, 'head', 0, -Math.sin(walkPhase) * 0.03, 0);
+
+      setBoneChar(rec, 'thigh.L', sw, 0, 0);
+      setBoneChar(rec, 'thigh.R', -sw, 0, 0);
+      setBoneChar(rec, 'shin.L', Math.max(0, -sw * 0.72), 0, 0);
+      setBoneChar(rec, 'shin.R', Math.max(0, sw * 0.72), 0, 0);
+
+      // 팔을 몸통 옆으로 내린 상태에서 자연스럽게 앞뒤 스윙
+      setBoneChar(rec, 'upper_arm.L', -sw * 0.65, 0, -0.52);
+      setBoneChar(rec, 'upper_arm.R', sw * 0.65, 0, 0.52);
+      setBoneChar(rec, 'forearm.L', -0.24, 0, 0);
+      setBoneChar(rec, 'forearm.R', -0.24, 0, 0);
     } else {
       if (hips) hips.position.y = baseHipsY + breathe * 0.25;
-      setBoneDeltaWorld(rec, 'spine', 0, 0, 0);
-      setBoneDeltaWorld(rec, 'chest', breathe * 0.5, 0, 0);
-      setBoneDeltaWorld(rec, 'head', breathe * 0.4, Math.sin(elapsed * 0.65 + blinkOffset) * 0.08, 0);
-      setBoneDeltaWorld(rec, 'thigh.L', 0, 0, 0);
-      setBoneDeltaWorld(rec, 'thigh.R', 0, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.L', 0, 0, 0);
-      setBoneDeltaLocal(rec, 'shin.R', 0, 0, 0);
-      // A-포즈에서 자연스럽게 팔을 내린 차렷 자세
-      setBoneDeltaWorld(rec, 'upper_arm.L', 0, 0, -0.45);
-      setBoneDeltaWorld(rec, 'upper_arm.R', 0, 0, 0.45);
-      setBoneDeltaLocal(rec, 'forearm.L', 0.12, 0, 0);
-      setBoneDeltaLocal(rec, 'forearm.R', 0.12, 0, 0);
+      setBoneChar(rec, 'spine', 0, 0, 0);
+      setBoneChar(rec, 'chest', breathe * 0.5, 0, 0);
+      setBoneChar(rec, 'head', breathe * 0.4, Math.sin(elapsed * 0.65 + blinkOffset) * 0.08, 0);
+
+      setBoneChar(rec, 'thigh.L', 0, 0, 0);
+      setBoneChar(rec, 'thigh.R', 0, 0, 0);
+      setBoneChar(rec, 'shin.L', 0, 0, 0);
+      setBoneChar(rec, 'shin.R', 0, 0, 0);
+
+      // 차렷 자세: A-포즈 팔을 몸통 옆으로 자연스럽게 내림
+      setBoneChar(rec, 'upper_arm.L', 0, 0, -0.52);
+      setBoneChar(rec, 'upper_arm.R', 0, 0, 0.52);
+      setBoneChar(rec, 'forearm.L', -0.14, 0, 0);
+      setBoneChar(rec, 'forearm.R', -0.14, 0, 0);
     }
     return true;
   }
