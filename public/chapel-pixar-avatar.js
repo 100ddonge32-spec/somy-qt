@@ -45,6 +45,15 @@
     const parentWorldQuatsInv = {};
     const matList = [];
 
+    // 1. 클론 내부의 모든 Bone 수집
+    const clonedBonesByName = {};
+    cloned.traverse((obj) => {
+      if (obj.isBone && obj.name && !clonedBonesByName[obj.name]) {
+        clonedBonesByName[obj.name] = obj;
+      }
+    });
+
+    // 2. SkinnedMesh의 skeleton이 반드시 cloned 내부 본을 가리키도록 보장 + 재질 복제
     cloned.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
@@ -60,10 +69,26 @@
           obj.material = Array.isArray(obj.material) ? clonedArr : clonedArr[0];
         }
       }
-      if (obj.name && !bones[obj.name]) {
-        bones[obj.name] = obj;
-        restQuats[obj.name] = obj.quaternion.clone();
-        restPos[obj.name] = obj.position.clone();
+      if (obj.isSkinnedMesh && obj.skeleton) {
+        const reboundBones = obj.skeleton.bones.map((oldB) => clonedBonesByName[oldB.name] || oldB);
+        obj.bind(new THREE.Skeleton(reboundBones, obj.skeleton.boneInverses), obj.bindMatrix);
+        reboundBones.forEach((b) => {
+          if (b && b.name && !bones[b.name]) {
+            bones[b.name] = b;
+            restQuats[b.name] = b.quaternion.clone();
+            restPos[b.name] = b.position.clone();
+          }
+        });
+      }
+    });
+
+    // fallback: 혹시 skeleton.bones에서 빠진 본 보충
+    Object.keys(clonedBonesByName).forEach((name) => {
+      if (!bones[name]) {
+        const b = clonedBonesByName[name];
+        bones[name] = b;
+        restQuats[name] = b.quaternion.clone();
+        restPos[name] = b.position.clone();
       }
     });
 
@@ -212,13 +237,13 @@
       setBoneChar(rec, 'shin.R', 1.42, 0, 0);
 
       // 팔을 몸 옆으로 자연스럽게 내리고 무릎 위로 살짝 모음
-      setBoneChar(rec, 'upper_arm.L', -0.24, 0, -0.72);
+      setBoneChar(rec, 'upper_arm.L', -0.24, 0, -0.46);
       setBoneChar(rec, 'forearm.L', -0.65, 0, 0.15);
       if (sipTimer > 0) {
-        setBoneChar(rec, 'upper_arm.R', -0.78, 0, 0.55);
+        setBoneChar(rec, 'upper_arm.R', -0.78, 0, 0.38);
         setBoneChar(rec, 'forearm.R', -1.15, 0, -0.25);
       } else {
-        setBoneChar(rec, 'upper_arm.R', -0.24, 0, 0.72);
+        setBoneChar(rec, 'upper_arm.R', -0.24, 0, 0.46);
         setBoneChar(rec, 'forearm.R', -0.65, 0, -0.15);
       }
     } else if (pose === 'kneel') {
@@ -248,8 +273,8 @@
       setBoneChar(rec, 'shin.R', Math.max(0, sw * 0.72), 0, 0);
 
       // 팔을 몸통 옆으로 내린 상태에서 자연스럽게 앞뒤 스윙
-      setBoneChar(rec, 'upper_arm.L', -sw * 0.65, 0, -0.74);
-      setBoneChar(rec, 'upper_arm.R', sw * 0.65, 0, 0.74);
+      setBoneChar(rec, 'upper_arm.L', -sw * 0.65, 0, -0.48);
+      setBoneChar(rec, 'upper_arm.R', sw * 0.65, 0, 0.48);
       setBoneChar(rec, 'forearm.L', -0.24, 0, 0);
       setBoneChar(rec, 'forearm.R', -0.24, 0, 0);
     } else {
@@ -264,8 +289,8 @@
       setBoneChar(rec, 'shin.R', 0, 0, 0);
 
       // 차렷 자세: A-포즈 팔을 몸통 옆으로 자연스럽게 내림
-      setBoneChar(rec, 'upper_arm.L', 0, 0, -0.74);
-      setBoneChar(rec, 'upper_arm.R', 0, 0, 0.74);
+      setBoneChar(rec, 'upper_arm.L', 0, 0, -0.48);
+      setBoneChar(rec, 'upper_arm.R', 0, 0, 0.48);
       setBoneChar(rec, 'forearm.L', -0.14, 0, 0);
       setBoneChar(rec, 'forearm.R', -0.14, 0, 0);
     }
