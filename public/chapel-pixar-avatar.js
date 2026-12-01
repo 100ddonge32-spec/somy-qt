@@ -1,20 +1,37 @@
 /* =========================================================================
- * 소미 3D 온라인 캠퍼스 — 디즈니/픽사풍 3D 캐릭터 빌더 (Pixar-Style 3D Avatar)
- * - 외부 대용량 VRM 다운로드 없이 즉시 렌더링 (iOS Safari GPU 메모리 절약)
- * - VRM0 본 좌표계(-Z 정면, scene.rotation.y = Math.PI) 호환으로 기존 걷기/앉기/기도 모션 100% 연동
+ * 소미 3D 온라인 캠퍼스 — 고화질 3D GLB 남녀 캐릭터 로더 & 관절 애니메이터
+ * - /models/avatars/pixar_male.glb (377KB) & pixar_female.glb (969KB) 사용
+ * - 부위별 노드(팔/다리/머리/상체)를 피벗 그룹으로 재구성해 걷기/앉기/무릎기도 모션 구현
  * ========================================================================= */
 (function () {
   const THREE = window.THREE;
   if (!THREE) return;
 
-  const MODEL_DEFS = {
-    fumiriya: { gender: 'male',   hairStyle: 'parted_wave', defaultHair: '#4a2c18', defaultTop: '#8ab4f8', defaultBottom: '#334155', crossPin: true },
-    sample_c: { gender: 'male',   hairStyle: 'dandy',       defaultHair: '#3b2416', defaultTop: '#93c5fd', defaultBottom: '#1e293b', crossPin: true },
-    sample_a: { gender: 'female', hairStyle: 'long_wave',   defaultHair: '#6b4226', defaultTop: '#f5efe6', defaultBottom: '#d6cfc2', flowerEarrings: true },
-    sample_b: { gender: 'female', hairStyle: 'midi_bob',    defaultHair: '#5c3820', defaultTop: '#fdf4e7', defaultBottom: '#334155', flowerEarrings: true },
-    shino:    { gender: 'female', hairStyle: 'side_long',   defaultHair: '#422818', defaultTop: '#ede9fe', defaultBottom: '#1e293b', flowerEarrings: true },
-    vita:     { gender: 'female', hairStyle: 'c_bob',       defaultHair: '#7c4a28', defaultTop: '#fce7f3', defaultBottom: '#475569', flowerEarrings: true }
-  };
+  const MALE_KEYS = new Set(['fumiriya', 'sample_c']);
+  const glbCache = new Map(); // url -> Promise<THREE.Group>
+
+  function loadRawGlbCached(url) {
+    if (!glbCache.has(url)) {
+      const p = new Promise((resolve, reject) => {
+        if (!window.GLTFLoader) {
+          reject(new Error('GLTFLoader not ready'));
+          return;
+        }
+        const loader = new window.GLTFLoader();
+        loader.load(
+          url,
+          (gltf) => resolve(gltf.scene),
+          undefined,
+          (err) => {
+            glbCache.delete(url);
+            reject(err);
+          }
+        );
+      });
+      glbCache.set(url, p);
+    }
+    return glbCache.get(url);
+  }
 
   function hexToInt(hex, fallback) {
     if (typeof hex === 'string' && hex.startsWith('#')) {
@@ -24,477 +41,134 @@
     return fallback;
   }
 
-  // 부드러운 픽사풍 홍조/니트 텍스처 캐시
-  let _blushTex = null;
-  function getBlushTexture() {
-    if (_blushTex) return _blushTex;
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, 'rgba(244, 114, 128, 0.55)');
-    g.addColorStop(0.55, 'rgba(244, 114, 128, 0.22)');
-    g.addColorStop(1, 'rgba(244, 114, 128, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-    _blushTex = new THREE.CanvasTexture(c);
-    _blushTex.colorSpace = THREE.SRGBColorSpace;
-    return _blushTex;
+  function reparentWithPivot(parent, children, pivotLocal) {
+    const grp = new THREE.Group();
+    grp.position.copy(pivotLocal);
+    parent.add(grp);
+    children.forEach((ch) => {
+      // ch is currently in modelRoot local space (already rotated Y-up)
+      grp.add(ch);
+      ch.position.sub(pivotLocal);
+    });
+    return grp;
   }
 
-  function createPixarVrmRecord(modelKey, initialCfg) {
-    const def = MODEL_DEFS[modelKey] || MODEL_DEFS.fumiriya;
-    const isFemale = def.gender === 'female';
+  function buildArticulatedAvatar(rawScene, isFemale) {
+    // 1. 클론 & 재질 복제(아바타별 독립 염색 지원)
+    const cloned = rawScene.clone(true);
+    const matMap = new Map();
+    const clonedMats = new Map();
 
-    // VRM0 표준 공간: 캐릭터 정면은 -Z, scene.rotation.y = Math.PI 로 월드 +Z 를 바라봄
-    const scene = new THREE.Group();
-    scene.rotation.y = Math.PI;
-
-    // 재질 (커스터마이징 시 색상 즉시 변경 가능)
-    const skinMat = new THREE.MeshStandardMaterial({
-      color: 0xfde2cf,
-      roughness: 0.58,
-      metalness: 0.02
-    });
-    const hairMat = new THREE.MeshStandardMaterial({
-      color: hexToInt(def.defaultHair, 0x4a2c18),
-      roughness: 0.52,
-      metalness: 0.06
-    });
-    const topMat = new THREE.MeshStandardMaterial({
-      color: hexToInt(def.defaultTop, 0x8ab4f8),
-      roughness: isFemale ? 0.82 : 0.65,
-      metalness: 0.02
-    });
-    const innerTeeMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.72,
-      metalness: 0.02
-    });
-    const bottomMat = new THREE.MeshStandardMaterial({
-      color: hexToInt(def.defaultBottom, 0x334155),
-      roughness: 0.75,
-      metalness: 0.03
-    });
-    const shoeMat = new THREE.MeshStandardMaterial({
-      color: isFemale ? 0x5c3d2e : 0xf1f5f9,
-      roughness: 0.48,
-      metalness: 0.05
-    });
-    const irisMat = new THREE.MeshStandardMaterial({
-      color: 0x4a2511,
-      roughness: 0.15,
-      metalness: 0.12
-    });
-    const scleraMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.12,
-      metalness: 0.02
-    });
-    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x110a06 });
-    const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const lashMat = new THREE.MeshBasicMaterial({ color: 0x1e130c });
-    const lipMat = new THREE.MeshStandardMaterial({
-      color: isFemale ? 0xe87a7a : 0xd98878,
-      roughness: 0.45
-    });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.28, metalness: 0.75 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
-
-    // -----------------------------------------------------------------------
-    // 1. 휴머노이드 본 계층 (VRM0 Normalized Bone 호환)
-    // -----------------------------------------------------------------------
-    const baseHipsY = 0.78;
-    const hips = new THREE.Group();
-    hips.position.set(0, baseHipsY, 0);
-    scene.add(hips);
-
-    const spine = new THREE.Group();
-    spine.position.set(0, 0.08, 0);
-    hips.add(spine);
-
-    const chest = new THREE.Group();
-    chest.position.set(0, 0.22, 0);
-    spine.add(chest);
-
-    const neck = new THREE.Group();
-    neck.position.set(0, 0.20, 0);
-    chest.add(neck);
-
-    const head = new THREE.Group();
-    head.position.set(0, 0.09, 0);
-    neck.add(head);
-
-    // 팔 본 (-X = Left, +X = Right in -Z facing space)
-    const shoulderX = isFemale ? 0.155 : 0.175;
-    const leftUpperArm = new THREE.Group();
-    leftUpperArm.position.set(-shoulderX, 0.16, 0);
-    chest.add(leftUpperArm);
-
-    const leftLowerArm = new THREE.Group();
-    leftLowerArm.position.set(-0.22, 0, 0);
-    leftUpperArm.add(leftLowerArm);
-
-    const leftHand = new THREE.Group();
-    leftHand.position.set(-0.20, 0, 0);
-    leftLowerArm.add(leftHand);
-
-    const rightUpperArm = new THREE.Group();
-    rightUpperArm.position.set(shoulderX, 0.16, 0);
-    chest.add(rightUpperArm);
-
-    const rightLowerArm = new THREE.Group();
-    rightLowerArm.position.set(0.22, 0, 0);
-    rightUpperArm.add(rightLowerArm);
-
-    const rightHand = new THREE.Group();
-    rightHand.position.set(0.20, 0, 0);
-    rightLowerArm.add(rightHand);
-
-    // 다리 본
-    const hipX = 0.085;
-    const leftUpperLeg = new THREE.Group();
-    leftUpperLeg.position.set(-hipX, 0, 0);
-    hips.add(leftUpperLeg);
-
-    const leftLowerLeg = new THREE.Group();
-    leftLowerLeg.position.set(0, -0.36, 0);
-    leftUpperLeg.add(leftLowerLeg);
-
-    const rightUpperLeg = new THREE.Group();
-    rightUpperLeg.position.set(hipX, 0, 0);
-    hips.add(rightUpperLeg);
-
-    const rightLowerLeg = new THREE.Group();
-    rightLowerLeg.position.set(0, -0.36, 0);
-    rightUpperLeg.add(rightLowerLeg);
-
-    // -----------------------------------------------------------------------
-    // 2. 신체 & 의상 메쉬 (이미지 스타일: 크림 니트 스웨터 / 하늘색 셔츠 + 흰 티)
-    // -----------------------------------------------------------------------
-    // 골반
-    const pelvis = new THREE.Mesh(
-      new THREE.SphereGeometry(isFemale ? 0.135 : 0.14, 18, 14),
-      bottomMat
-    );
-    pelvis.scale.set(1.08, 0.72, 0.85);
-    pelvis.castShadow = true;
-    hips.add(pelvis);
-
-    if (isFemale) {
-      // 여성용 플레어 스커트/니트 밑단
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.24, 20), bottomMat);
-      skirt.position.set(0, -0.08, 0);
-      skirt.castShadow = true;
-      hips.add(skirt);
-    }
-
-    // 상체 토르소
-    const torsoLower = new THREE.Mesh(
-      new THREE.CylinderGeometry(isFemale ? 0.145 : 0.16, isFemale ? 0.13 : 0.142, 0.24, 18),
-      topMat
-    );
-    torsoLower.position.set(0, 0.11, 0);
-    torsoLower.scale.set(1, 1, 0.78);
-    torsoLower.castShadow = true;
-    spine.add(torsoLower);
-
-    const torsoUpper = new THREE.Mesh(
-      new THREE.SphereGeometry(isFemale ? 0.158 : 0.175, 20, 16),
-      topMat
-    );
-    torsoUpper.position.set(0, 0.08, 0);
-    torsoUpper.scale.set(1.02, 0.95, 0.76);
-    torsoUpper.castShadow = true;
-    chest.add(torsoUpper);
-
-    if (isFemale) {
-      // 포근한 크림 니트 목둘레 리브 칼라
-      const knitCollar = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.024, 10, 22), topMat);
-      knitCollar.rotation.x = Math.PI / 2;
-      knitCollar.position.set(0, 0.20, 0);
-      chest.add(knitCollar);
-    } else {
-      // 남성용: 흰색 라운드 이너 티셔츠 + 오픈된 하늘색 카라 셔츠 + 왼쪽 가슴 십자가 핀
-      const whiteTee = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.10, 0.24, 16), innerTeeMat);
-      whiteTee.position.set(0, 0.09, -0.055);
-      whiteTee.scale.set(0.95, 1, 0.65);
-      chest.add(whiteTee);
-
-      [-1, 1].forEach((s) => {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.14, 0.025), topMat);
-        lapel.position.set(s * 0.055, 0.14, -0.105);
-        lapel.rotation.z = s * 0.22;
-        lapel.rotation.y = -s * 0.25;
-        chest.add(lapel);
-      });
-
-      // 가슴 흰색 십자가 배지
-      const pinGrp = new THREE.Group();
-      pinGrp.position.set(0.085, 0.10, -0.132);
-      const pv = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.042, 0.01), whiteMat);
-      const ph = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.01), whiteMat);
-      ph.position.y = 0.008;
-      pinGrp.add(pv, ph);
-      chest.add(pinGrp);
-    }
-
-    // 목
-    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.11, 14), skinMat);
-    neckMesh.position.set(0, 0.045, 0);
-    neck.add(neckMesh);
-
-    // 팔 메쉬 (T-포즈: -X 왼쪽, +X 오른쪽)
-    function buildArm(upperGrp, lowerGrp, handGrp, dir) {
-      const uArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.14, 8, 12), topMat);
-      uArm.rotation.z = Math.PI / 2;
-      uArm.position.set(dir * 0.11, 0, 0);
-      uArm.castShadow = true;
-      upperGrp.add(uArm);
-
-      const lArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.040, 0.13, 8, 12), topMat);
-      lArm.rotation.z = Math.PI / 2;
-      lArm.position.set(dir * 0.10, 0, 0);
-      lArm.castShadow = true;
-      lowerGrp.add(lArm);
-
-      const handMesh = new THREE.Mesh(new THREE.SphereGeometry(0.040, 12, 10), skinMat);
-      handMesh.scale.set(1.15, 0.82, 0.9);
-      handMesh.position.set(dir * 0.025, 0, 0);
-      handGrp.add(handMesh);
-    }
-    buildArm(leftUpperArm, leftLowerArm, leftHand, -1);
-    buildArm(rightUpperArm, rightLowerArm, rightHand, 1);
-
-    // 다리 & 신발
-    function buildLeg(uGrp, lGrp) {
-      const thighMat = isFemale ? skinMat : bottomMat;
-      const uLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.24, 8, 14), thighMat);
-      uLeg.position.set(0, -0.18, 0);
-      uLeg.castShadow = true;
-      uGrp.add(uLeg);
-
-      const lLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.26, 8, 14), thighMat);
-      lLeg.position.set(0, -0.18, 0);
-      lLeg.castShadow = true;
-      lGrp.add(lLeg);
-
-      const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.08, 8, 12), shoeMat);
-      shoe.rotation.x = Math.PI / 2;
-      shoe.position.set(0, -0.37, -0.032);
-      shoe.scale.set(1.0, 1.0, 0.72);
-      shoe.castShadow = true;
-      lGrp.add(shoe);
-    }
-    buildLeg(leftUpperLeg, leftLowerLeg);
-    buildLeg(rightUpperLeg, rightLowerLeg);
-
-    // -----------------------------------------------------------------------
-    // 3. 디즈니/픽사풍 얼굴 (큰 눈 + 이중 하이라이트 + 홍조 + 부드러운 미소)
-    // -----------------------------------------------------------------------
-    const headBase = new THREE.Mesh(new THREE.SphereGeometry(0.165, 28, 24), skinMat);
-    headBase.position.set(0, 0.15, 0);
-    headBase.scale.set(0.96, 1.05, 0.96);
-    headBase.castShadow = true;
-    head.add(headBase);
-
-    // 귀 + 꽃 귀걸이 (여성용)
-    [-1, 1].forEach((s) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), skinMat);
-      ear.position.set(s * 0.155, 0.145, 0.01);
-      ear.scale.set(0.55, 1.0, 0.75);
-      head.add(ear);
-
-      if (def.flowerEarrings) {
-        const earring = new THREE.Group();
-        earring.position.set(s * 0.162, 0.112, 0.002);
-        for (let p = 0; p < 5; p++) {
-          const ang = (p / 5) * Math.PI * 2;
-          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), whiteMat);
-          petal.position.set(0, Math.sin(ang) * 0.010, Math.cos(ang) * 0.010);
-          earring.add(petal);
+    // Z-up -> Y-up 변환을 버텍스/트랜스폼에 직접 굽기 위해 중간 컨테이너 사용
+    const zUpRoot = new THREE.Group();
+    const parts = [];
+    cloned.traverse((obj) => {
+      if (obj.isMesh) {
+        if (/Display Base/i.test(obj.name)) {
+          obj.visible = false;
+          return;
         }
-        const center = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 6), goldMat);
-        earring.add(center);
-        head.add(earring);
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        obj.frustumCulled = false;
+
+        // 재질 복제
+        if (obj.material) {
+          const origMat = obj.material;
+          if (!clonedMats.has(origMat)) {
+            const m = origMat.clone();
+            clonedMats.set(origMat, m);
+            matMap.set(m.name || '', m);
+          }
+          obj.material = clonedMats.get(origMat);
+        }
+        parts.push(obj);
       }
     });
 
-    // 작은 둥근 코
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 10), skinMat);
-    nose.position.set(0, 0.132, -0.158);
-    nose.scale.set(0.9, 0.85, 1.15);
-    head.add(nose);
+    // 모든 메쉬를 world space 기준으로 Y-up 정규화 스케일 공간으로 이동
+    cloned.updateMatrixWorld(true);
+    const scale = isFemale ? (1.68 / 3.97) : (1.74 / 4.26);
+    const yOffset = isFemale ? -0.050 * scale : -0.055 * scale;
 
-    // 볼 홍조
-    const blushMat = new THREE.MeshBasicMaterial({
-      map: getBlushTexture(),
-      transparent: true,
-      depthWrite: false
-    });
-    [-1, 1].forEach((s) => {
-      const blush = new THREE.Mesh(new THREE.PlaneGeometry(0.068, 0.044), blushMat);
-      blush.position.set(s * 0.088, 0.112, -0.135);
-      blush.rotation.y = Math.PI + s * 0.42;
-      head.add(blush);
-    });
+    const modelRoot = new THREE.Group();
+    const rotMatrix = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 
-    // 큰 픽사풍 눈 (좌/우) + 눈꺼풀(깜빡임)
-    const eyeLids = [];
-    [-1, 1].forEach((s) => {
-      const eyeGrp = new THREE.Group();
-      eyeGrp.position.set(s * 0.062, 0.162, -0.134);
-      eyeGrp.rotation.y = -s * 0.24;
+    const bakedParts = [];
+    parts.forEach((mesh) => {
+      const worldMat = mesh.matrixWorld.clone();
+      const g = mesh.geometry.clone();
+      g.applyMatrix4(worldMat);
+      g.applyMatrix4(rotMatrix);
+      g.scale(scale, scale, scale);
+      g.translate(0, yOffset, 0);
+      g.computeVertexNormals();
 
-      const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.036, 18, 14), scleraMat);
-      sclera.scale.set(1.05, 1.12, 0.55);
-      eyeGrp.add(sclera);
-
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.027, 16, 12), irisMat);
-      iris.position.set(0, 0, -0.009);
-      iris.scale.set(1.02, 1.10, 0.50);
-      eyeGrp.add(iris);
-
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 10), pupilMat);
-      pupil.position.set(0, 0, -0.014);
-      pupil.scale.set(1, 1.08, 0.45);
-      eyeGrp.add(pupil);
-
-      // 이중 반짝임 캐치라이트
-      const hl1 = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 10, 8), catchlightMat);
-      hl1.position.set(-0.009, 0.010, -0.020);
-      const hl2 = new THREE.Mesh(new THREE.SphereGeometry(0.0038, 8, 6), catchlightMat);
-      hl2.position.set(0.008, -0.008, -0.020);
-      eyeGrp.add(hl1, hl2);
-
-      // 속눈썹 아치
-      const lash = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.0045, 8, 16, Math.PI * 0.78), lashMat);
-      lash.position.set(0, 0.004, -0.014);
-      lash.rotation.z = Math.PI * 0.11;
-      eyeGrp.add(lash);
-
-      // 눈꺼풀 (블링크 시 Y 스케일 확장)
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(0.039, 14, 10), skinMat);
-      lid.position.set(0, 0.018, -0.002);
-      lid.scale.set(1.08, 0.08, 0.65);
-      eyeGrp.add(lid);
-      eyeLids.push(lid);
-
-      head.add(eyeGrp);
-
-      // 눈썹
-      const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0055, 0.042, 6, 8), hairMat);
-      brow.position.set(s * 0.062, 0.214, -0.146);
-      brow.rotation.z = Math.PI / 2 - s * 0.10;
-      brow.rotation.y = -s * 0.24;
-      head.add(brow);
+      const baked = new THREE.Mesh(g, mesh.material);
+      baked.name = mesh.name;
+      baked.castShadow = true;
+      baked.receiveShadow = true;
+      baked.frustumCulled = false;
+      bakedParts.push(baked);
     });
 
-    // 부드러운 미소 입술
-    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0048, 8, 16, Math.PI * 0.75), lipMat);
-    mouth.position.set(0, 0.088, -0.147);
-    mouth.rotation.z = Math.PI + Math.PI * 0.125;
-    mouth.rotation.x = 0.22;
-    head.add(mouth);
+    // 부위별 그룹 분류
+    const armLParts = [], armRParts = [], legLParts = [], legRParts = [], headParts = [], bodyParts = [];
 
-    // -----------------------------------------------------------------------
-    // 4. 풍성한 입체 헤어스타일 (남녀 6종 스타일)
-    // -----------------------------------------------------------------------
-    const hairGrp = new THREE.Group();
-    head.add(hairGrp);
-
-    // 기본 크라운 볼륨
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.178, 22, 18), hairMat);
-    crown.position.set(0, 0.175, 0.015);
-    crown.scale.set(1.03, 1.02, 1.04);
-    crown.castShadow = true;
-    hairGrp.add(crown);
-
-    if (def.gender === 'male') {
-      // 이미지 오른쪽 남자처럼 풍성한 쉼표/가르마 웨이브 앞머리
-      [-1, 1].forEach((s) => {
-        const bang = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), hairMat);
-        bang.position.set(s * 0.068, 0.255, -0.098);
-        bang.scale.set(1.12, 0.75, 0.92);
-        bang.rotation.z = s * 0.38;
-        hairGrp.add(bang);
-
-        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.09, 8, 10), hairMat);
-        sideLock.position.set(s * 0.148, 0.195, -0.042);
-        sideLock.rotation.z = s * 0.18;
-        hairGrp.add(sideLock);
-      });
-      if (def.hairStyle === 'parted_wave') {
-        const topWave = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), hairMat);
-        topWave.position.set(0.03, 0.315, -0.03);
-        topWave.scale.set(1.3, 0.65, 1.05);
-        hairGrp.add(topWave);
+    bakedParts.forEach((m) => {
+      const n = m.name || '';
+      if (isFemale) {
+        if (/^(sleeve_upper_-1|sleeve_lower_-1|hand_-1|finger_-1)/.test(n)) armLParts.push(m);
+        else if (/^(sleeve_upper_1|sleeve_lower_1|hand_1|finger_1)/.test(n)) armRParts.push(m);
+        else if (/^(leg_-1|shoe_-1)/.test(n)) legLParts.push(m);
+        else if (/^(leg_1|shoe_1)/.test(n)) legRParts.push(m);
+        else if (/^(head|ear|hair|back_curl|eye|iris|pupil|brow|nose|lip|earring)/.test(n)) headParts.push(m);
+        else bodyParts.push(m);
+      } else {
+        if (/^L (Upper Sleeve|Fore Sleeve|Hand|Finger)/.test(n)) armLParts.push(m);
+        else if (/^R (Upper Sleeve|Fore Sleeve|Hand|Finger)/.test(n)) armRParts.push(m);
+        else if (/^L (Pant|Shoe|Sole)/.test(n)) legLParts.push(m);
+        else if (/^R (Pant|Shoe|Sole)/.test(n)) legRParts.push(m);
+        else if (/^(Head|Ear|Hair|Fringe|Brow|Eye|Pupil|Highlight|Nose|Mouth)/.test(n)) headParts.push(m);
+        else bodyParts.push(m);
       }
-      const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 12), hairMat);
-      backHair.position.set(0, 0.145, 0.058);
-      backHair.scale.set(1.0, 1.05, 0.85);
-      hairGrp.add(backHair);
-    } else {
-      // 이미지 왼쪽 여자처럼 풍성한 웨이브 롱헤어 / 단발
-      [-1, 1].forEach((s) => {
-        const frontWave = new THREE.Mesh(new THREE.SphereGeometry(0.098, 14, 12), hairMat);
-        frontWave.position.set(s * 0.088, 0.242, -0.088);
-        frontWave.scale.set(0.95, 1.15, 0.85);
-        frontWave.rotation.z = s * 0.32;
-        hairGrp.add(frontWave);
-      });
+    });
 
-      const isLong = def.hairStyle === 'long_wave' || def.hairStyle === 'side_long';
-      const dropLen = isLong ? 0.36 : 0.18;
-      const dropY = isLong ? 0.01 : 0.08;
+    const bodyPivot = new THREE.Group();
+    modelRoot.add(bodyPivot);
+    bodyParts.forEach((m) => bodyPivot.add(m));
 
-      [-1, 1].forEach((s) => {
-        const sideCascade = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, dropLen, 10, 12), hairMat);
-        sideCascade.position.set(s * 0.148, dropY, 0.025);
-        sideCascade.rotation.z = s * 0.10;
-        sideCascade.castShadow = true;
-        hairGrp.add(sideCascade);
-      });
+    const armLPivotPos = isFemale
+      ? new THREE.Vector3(-0.55 * scale, 2.60 * scale + yOffset, 0)
+      : new THREE.Vector3(-0.48 * scale, 2.80 * scale + yOffset, 0);
+    const armRPivotPos = isFemale
+      ? new THREE.Vector3(0.55 * scale, 2.60 * scale + yOffset, 0)
+      : new THREE.Vector3(0.48 * scale, 2.80 * scale + yOffset, 0);
+    const legLPivotPos = isFemale
+      ? new THREE.Vector3(-0.22 * scale, 1.65 * scale + yOffset, 0)
+      : new THREE.Vector3(-0.18 * scale, 1.56 * scale + yOffset, 0);
+    const legRPivotPos = isFemale
+      ? new THREE.Vector3(0.22 * scale, 1.65 * scale + yOffset, 0)
+      : new THREE.Vector3(0.18 * scale, 1.56 * scale + yOffset, 0);
+    const headPivotPos = isFemale
+      ? new THREE.Vector3(0, 2.86 * scale + yOffset, 0)
+      : new THREE.Vector3(0, 3.16 * scale + yOffset, 0);
 
-      const backCascade = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, dropLen, 12, 14), hairMat);
-      backCascade.position.set(0, dropY + 0.02, 0.085);
-      backCascade.scale.set(1.12, 1.0, 0.68);
-      backCascade.castShadow = true;
-      hairGrp.add(backCascade);
-    }
+    const armLGrp = reparentWithPivot(bodyPivot, armLParts, armLPivotPos);
+    const armRGrp = reparentWithPivot(bodyPivot, armRParts, armRPivotPos);
+    const legLGrp = reparentWithPivot(bodyPivot, legLParts, legLPivotPos);
+    const legRGrp = reparentWithPivot(bodyPivot, legRParts, legRPivotPos);
+    const headGrp = reparentWithPivot(bodyPivot, headParts, headPivotPos);
 
-    // -----------------------------------------------------------------------
-    // 5. 악세사리 & 소품 앵커 (안경, 십자가 목걸이, 성경책, 커피컵)
-    // -----------------------------------------------------------------------
+    // 악세사리 / 컵 앵커
     const accessoryAnchor = new THREE.Group();
-    head.add(accessoryAnchor);
+    accessoryAnchor.rotation.y = Math.PI; // 기존 VRM 안경(-Z) 좌표를 +Z 정면에 맞춤
+    headGrp.add(accessoryAnchor);
 
     const neckAnchor = new THREE.Group();
-    neck.add(neckAnchor);
+    neckAnchor.position.set(0, -0.04, 0.02);
+    headGrp.add(neckAnchor);
 
-    // 여성 기본 성경책 (갈색 가죽 + 금색 십자가)
-    const bibleGroup = new THREE.Group();
-    const cover = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.19, 0.042),
-      new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.65 })
-    );
-    const pages = new THREE.Mesh(
-      new THREE.BoxGeometry(0.136, 0.176, 0.032),
-      new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.85 })
-    );
-    pages.position.x = 0.008;
-    const bibleCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.068, 0.006), goldMat);
-    bibleCrossV.position.set(0, 0.01, -0.023);
-    const bibleCrossH = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.012, 0.006), goldMat);
-    bibleCrossH.position.set(0, 0.024, -0.023);
-    bibleGroup.add(cover, pages, bibleCrossV, bibleCrossH);
-    bibleGroup.position.set(-0.09, 0.05, -0.155);
-    bibleGroup.rotation.set(0.15, -0.25, 0.12);
-    bibleGroup.visible = isFemale;
-    chest.add(bibleGroup);
-
-    // 오른손 커피 컵
     const cupGroup = new THREE.Group();
     const cupBody = new THREE.Mesh(
       new THREE.CylinderGeometry(0.038, 0.029, 0.11, 14),
@@ -506,117 +180,150 @@
     );
     cupGroup.add(cupBody, cupSleeve);
     cupGroup.visible = false;
-    cupGroup.position.set(0.03, -0.02, -0.04);
-    rightHand.add(cupGroup);
+    cupGroup.position.set(isFemale ? 0.24 : 0.22, -0.34, 0.06);
+    armRGrp.add(cupGroup);
 
-    // VRM 호환 가상 인터페이스
-    const boneMap = {
-      hips, spine, chest, neck, head,
-      leftUpperArm, leftLowerArm, leftHand,
-      rightUpperArm, rightLowerArm, rightHand,
-      leftUpperLeg, leftLowerLeg,
-      rightUpperLeg, rightLowerLeg
-    };
+    const wrapper = new THREE.Group();
+    wrapper.add(modelRoot);
 
     const virtualVrm = {
-      isPixar: true,
-      scene,
+      isGlbPixar: true,
+      scene: modelRoot,
       humanoid: {
-        getNormalizedBoneNode: (name) => boneMap[name] || null,
-        getRawBoneNode: (name) => boneMap[name] || null
+        getNormalizedBoneNode: () => null,
+        getRawBoneNode: () => null
       },
-      expressionManager: {
-        setValue: (key, val) => {
-          if (key === 'blink' || key === 'blinkLeft' || key === 'blinkRight') {
-            const sy = val > 0.5 ? 1.15 : 0.08;
-            if (key === 'blinkRight' && eyeLids[1]) {
-              eyeLids[1].scale.y = sy;
-            } else {
-              eyeLids.forEach((l) => { l.scale.y = sy; });
-            }
-          } else if (key === 'happy') {
-            mouth.scale.set(1 + val * 0.25, 1 + val * 0.2, 1);
-          }
-        }
-      },
+      expressionManager: null,
       update: () => {}
     };
 
-    // 차렷 자세 초기화
-    leftUpperArm.rotation.set(0.04, 0.05, 1.45);
-    rightUpperArm.rotation.set(0.04, -0.05, -1.45);
-
-    const wrapper = new THREE.Group();
-    wrapper.add(scene);
-
-    const rec = {
+    return {
       vrm: virtualVrm,
-      isPixar: true,
+      isGlbPixar: true,
+      isFemale,
       wrapper,
+      modelRoot,
+      bodyPivot,
+      armLGrp,
+      armRGrp,
+      legLGrp,
+      legRGrp,
+      headGrp,
+      matMap,
       matSnapshots: [],
-      pixarMats: { skinMat, hairMat, topMat, bottomMat, irisMat },
-      pixarDef: def,
-      bibleGroup,
-      baseHipsY,
-      headRaw: head,
-      eyeBridgeLocal: new THREE.Vector3(0, 0.162, -0.172),
+      baseHipsY: 0,
+      headRaw: headGrp,
+      eyeBridgeLocal: new THREE.Vector3(0, isFemale ? 0.17 : 0.18, isFemale ? -0.17 : -0.15),
       eyeHalfSpan: 0.042,
       accessoryAnchor,
       neckAnchor,
       cupGroup,
       appliedStyleKey: ''
     };
+  }
 
-    if (initialCfg) {
-      applyPixarStyle(rec, initialCfg);
-    }
+  async function loadPixarGlbRecord(modelKey, initialCfg) {
+    const isFemale = !MALE_KEYS.has(modelKey);
+    const url = isFemale ? '/models/avatars/pixar_female.glb' : '/models/avatars/pixar_male.glb';
+    const rawScene = await loadRawGlbCached(url);
+    const rec = buildArticulatedAvatar(rawScene, isFemale);
+    if (initialCfg) applyPixarStyle(rec, initialCfg);
     return rec;
   }
 
   function applyPixarStyle(rec, cfg) {
-    if (!rec || !rec.isPixar || !rec.pixarMats) return false;
-    const { skinMat, hairMat, topMat, bottomMat, irisMat } = rec.pixarMats;
-    const def = rec.pixarDef;
+    if (!rec || !rec.isGlbPixar || !rec.matMap) return false;
+    const isCute = cfg.bodyStyle === 'cute';
+    rec.wrapper.scale.setScalar(isCute ? 0.94 : 1.04);
+    if (rec.headGrp) {
+      rec.headGrp.scale.setScalar(isCute ? 1.15 : 1.0);
+    }
 
-    const SKIN_MAP = {
-      porcelain: 0xfde2cf,
-      warm: 0xf3cbb0,
-      honey: 0xd9a077,
-      original: 0xfde2cf
-    };
     const HAIR_MAP = {
-      black: '#262322',
+      black: '#242120',
       espresso: '#4a2c18',
       ash_brown: '#7c6252',
       honey_gold: '#c2924c',
       rose_pink: '#c87382',
-      silver: '#cbd5e1',
-      original: def.defaultHair
+      silver: '#cbd5e1'
     };
-    const EYE_MAP = {
-      amber: '#7c3f16',
-      blue: '#2563eb',
-      emerald: '#059669',
-      violet: '#6d28d9',
-      crimson: '#9f1239',
-      original: '#4a2511'
+    const SKIN_MAP = {
+      porcelain: '#fde2cf',
+      warm: '#f3cbb0',
+      honey: '#d9a077',
+      tan: '#d9a077'
     };
 
-    skinMat.color.setHex(SKIN_MAP[cfg.skinTone] || 0xfde2cf);
-    hairMat.color.setHex(hexToInt(HAIR_MAP[cfg.hairColor] || def.defaultHair, 0x4a2c18));
-    irisMat.color.setHex(hexToInt(EYE_MAP[cfg.eyeColor] || '#4a2511', 0x4a2511));
-
-    const topHex = (cfg.outfitColor && cfg.outfitColor !== 'original') ? cfg.outfitColor : def.defaultTop;
-    const botHex = (cfg.bottomColor && cfg.bottomColor !== 'original') ? cfg.bottomColor : def.defaultBottom;
-    topMat.color.setHex(hexToInt(topHex, 0x8ab4f8));
-    bottomMat.color.setHex(hexToInt(botHex, 0x334155));
-
-    if (rec.bibleGroup) {
-      rec.bibleGroup.visible = def.gender === 'female' || cfg.accessory === 'bible';
+    const hairMat = rec.matMap.get('Hair');
+    if (hairMat && cfg.hairColor && cfg.hairColor !== 'original' && HAIR_MAP[cfg.hairColor]) {
+      hairMat.color.setHex(hexToInt(HAIR_MAP[cfg.hairColor], 0x4a2c18));
+    }
+    const skinMat = rec.matMap.get('Skin');
+    if (skinMat && cfg.skinTone && cfg.skinTone !== 'original' && SKIN_MAP[cfg.skinTone]) {
+      skinMat.color.setHex(hexToInt(SKIN_MAP[cfg.skinTone], 0xfde2cf));
+    }
+    const topMat = rec.matMap.get(rec.isFemale ? 'IvoryCableSweater' : 'Light Blue Shirt');
+    if (topMat && cfg.outfitColor && cfg.outfitColor !== 'original') {
+      topMat.color.setHex(hexToInt(cfg.outfitColor, 0x8ab4f8));
+    }
+    const botMat = rec.matMap.get(rec.isFemale ? 'WarmBeigeSkirt' : 'Navy Pants');
+    if (botMat && cfg.bottomColor && cfg.bottomColor !== 'original') {
+      botMat.color.setHex(hexToInt(cfg.bottomColor, 0x334155));
     }
     return true;
   }
 
-  window.createPixarVrmRecord = createPixarVrmRecord;
+  function animatePixarRecord(rec, opts, dt, elapsed) {
+    if (!rec || !rec.isGlbPixar) return false;
+    const pose = opts.pose || 'stand';
+    const moving = !!opts.moving;
+    const walkPhase = opts.walkPhase || 0;
+    const sipTimer = opts.sipTimer || 0;
+    const blinkOffset = opts.blinkOffset || 0;
+    const breathe = Math.sin(elapsed * 2.1 + blinkOffset) * 0.012;
+
+    if (pose === 'sit') {
+      rec.bodyPivot.position.y = -0.34;
+      rec.bodyPivot.rotation.x = -0.05;
+      rec.legLGrp.rotation.x = -1.32;
+      rec.legRGrp.rotation.x = -1.32;
+      rec.armLGrp.rotation.set(-0.25, 0, -0.12);
+      if (sipTimer > 0) {
+        rec.armRGrp.rotation.set(-1.15, 0, 0.25);
+      } else {
+        rec.armRGrp.rotation.set(-0.25, 0, 0.12);
+      }
+      rec.headGrp.rotation.set(0.04, Math.sin(elapsed * 0.8 + blinkOffset) * 0.06, 0);
+    } else if (pose === 'kneel') {
+      rec.bodyPivot.position.y = -0.36;
+      rec.bodyPivot.rotation.x = 0.12;
+      rec.legLGrp.rotation.x = 0.85;
+      rec.legRGrp.rotation.x = 0.85;
+      rec.armLGrp.rotation.set(-0.85, 0.25, -0.32);
+      rec.armRGrp.rotation.set(-0.85, -0.25, 0.32);
+      rec.headGrp.rotation.set(0.24, 0, 0);
+    } else if (moving) {
+      const sw = Math.sin(walkPhase) * 0.45;
+      rec.bodyPivot.position.y = Math.abs(Math.sin(walkPhase * 2)) * 0.032;
+      rec.bodyPivot.rotation.x = 0.04;
+      rec.legLGrp.rotation.x = sw;
+      rec.legRGrp.rotation.x = -sw;
+      rec.armLGrp.rotation.set(-sw * 0.8, 0, 0);
+      rec.armRGrp.rotation.set(sw * 0.8, 0, 0);
+      rec.headGrp.rotation.set(0, Math.sin(walkPhase) * 0.03, 0);
+    } else {
+      rec.bodyPivot.position.y = breathe * 0.4;
+      rec.bodyPivot.rotation.x = 0;
+      rec.legLGrp.rotation.x = 0;
+      rec.legRGrp.rotation.x = 0;
+      rec.armLGrp.rotation.set(0, 0, Math.sin(elapsed * 1.4 + blinkOffset) * 0.02);
+      rec.armRGrp.rotation.set(0, 0, -Math.sin(elapsed * 1.4 + blinkOffset) * 0.02);
+      rec.headGrp.rotation.set(breathe * 0.5, Math.sin(elapsed * 0.65 + blinkOffset) * 0.08, 0);
+    }
+    return true;
+  }
+
+  window.loadPixarGlbRecord = loadPixarGlbRecord;
   window.applyPixarStyle = applyPixarStyle;
+  window.animatePixarRecord = animatePixarRecord;
 })();

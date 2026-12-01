@@ -420,7 +420,7 @@
       headNorm.scale.setScalar(isCute ? (rec.isPixar ? 1.18 : 1.32) : 1.0);
     }
 
-    if (rec.isPixar && window.applyPixarStyle) {
+    if (rec.isGlbPixar && window.applyPixarStyle) {
       window.applyPixarStyle(rec, cfg);
     } else {
       const skinMult = new THREE.Color(SKIN_MULT_HEX[cfg.skinTone] || '#ffffff');
@@ -670,6 +670,10 @@
   // -------------------------------------------------------------------------
   function animateVrmRecord(rec, opts, dt, elapsed) {
     if (!rec || !rec.vrm) return;
+    if (rec.isGlbPixar && window.animatePixarRecord) {
+      window.animatePixarRecord(rec, opts, dt, elapsed);
+      return;
+    }
     const vrm = rec.vrm;
     const expr = (opts.cfg && opts.cfg.expression) || 'smile';
     const pose = opts.pose || 'stand';
@@ -1182,8 +1186,8 @@
 
     async loadVrmRecordForStudio(presetId, rawCfg) {
       const cfg = resolveAvatarConfig(presetId, rawCfg);
-      if (cfg.vrmModel !== 'custom' && window.createPixarVrmRecord) {
-        const rec = window.createPixarVrmRecord(cfg.vrmModel, cfg);
+      if (cfg.vrmModel !== 'custom' && window.loadPixarGlbRecord) {
+        const rec = await window.loadPixarGlbRecord(cfg.vrmModel, cfg);
         applyStyleToVrmRecord(rec, cfg);
         return rec;
       }
@@ -1335,8 +1339,8 @@
         return;
       }
 
-      const loadRecPromise = (targetModel !== 'custom' && window.createPixarVrmRecord)
-        ? Promise.resolve(window.createPixarVrmRecord(targetModel, cfg))
+      const loadRecPromise = (targetModel !== 'custom' && window.loadPixarGlbRecord)
+        ? window.loadPixarGlbRecord(targetModel, cfg)
         : fetchVrmBufferCached(targetModel).then((buf) => parseVrmFromBuffer(buf));
 
       loadRecPromise
