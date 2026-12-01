@@ -414,13 +414,16 @@
     rec.appliedStyleKey = styleKey;
 
     const isCute = cfg.bodyStyle === 'cute';
-    rec.wrapper.scale.setScalar(isCute ? 0.96 : 1.14);
+    rec.wrapper.scale.setScalar(isCute ? 0.96 : (rec.isPixar ? 1.06 : 1.14));
     const headNorm = rec.vrm.humanoid && rec.vrm.humanoid.getNormalizedBoneNode('head');
     if (headNorm) {
-      headNorm.scale.setScalar(isCute ? 1.32 : 1.0);
+      headNorm.scale.setScalar(isCute ? (rec.isPixar ? 1.18 : 1.32) : 1.0);
     }
 
-    const skinMult = new THREE.Color(SKIN_MULT_HEX[cfg.skinTone] || '#ffffff');
+    if (rec.isPixar && window.applyPixarStyle) {
+      window.applyPixarStyle(rec, cfg);
+    } else {
+      const skinMult = new THREE.Color(SKIN_MULT_HEX[cfg.skinTone] || '#ffffff');
 
     rec.matSnapshots.forEach((snap) => {
       const m = snap.mat;
@@ -472,6 +475,7 @@
         m.needsUpdate = true;
       }
     });
+    }
 
     // 안경 · 이어커프 · 십자가 목걸이 갱신
     while (rec.accessoryAnchor.children.length > 0) {
@@ -1045,15 +1049,24 @@
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.2, 480);
 
-      // 모바일 기기(iOS/안드로이드) 여부 감지
-      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      // 모바일 기기(iOS/안드로이드/iPadOS) 여부 감지
+      const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+        (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ''));
       this.isMobile = isMobileDevice;
 
-      this.renderer = new THREE.WebGLRenderer({
-        canvas: this.canvas,
-        antialias: !isMobileDevice, // 모바일 GPU 메모리 절약 (크래시/컨텍스트 로스트 방지)
-        powerPreference: isMobileDevice ? 'default' : 'high-performance'
-      });
+      try {
+        this.renderer = new THREE.WebGLRenderer({
+          canvas: this.canvas,
+          antialias: !isMobileDevice, // 모바일 GPU 메모리 절약 (크래시/컨텍스트 로스트 방지)
+          powerPreference: isMobileDevice ? 'default' : 'high-performance'
+        });
+      } catch (webglErr) {
+        console.error('[WebGL Init Error]', webglErr);
+        if (window.__showChapelFatalError) {
+          window.__showChapelFatalError('3D 그래픽(WebGL) 초기화에 실패했습니다. Safari 브라우저로 다시 열어주세요.');
+        }
+        throw webglErr;
+      }
 
       // 모바일에서는 DPR을 1.0으로 엄격 제한하여 iOS Safari/WebKit 메모리 상한선(300MB) 초과 및 튕김 방지
       const maxDpr = isMobileDevice ? 1.0 : 2.0;
@@ -1071,16 +1084,28 @@
         this.renderer.outputEncoding = THREE.sRGBEncoding;
       }
 
-      // WebGL Context Lost 안전 복구 핸들러 (모바일 백그라운드 전환/메모리 부족 시 안전 복원)
+      // WebGL Context Lost 안전 복구 핸들러 (iOS 백그라운드 전환/메모리 부족 시 검은 화면 방지 및 복구 UI 표시)
       this.canvas.addEventListener('webglcontextlost', (e) => {
         e.preventDefault();
-        console.warn('[WebGL Warning] WebGL Context Lost detected on mobile device. Preventing app termination...');
+        console.warn('[WebGL Warning] WebGL Context Lost detected on mobile device. Showing recovery banner...');
+        const el = document.getElementById('ios-webgl-recovery');
+        if (el) el.classList.remove('hidden');
       }, false);
       this.canvas.addEventListener('webglcontextrestored', () => {
         console.info('[WebGL Info] WebGL Context Restored! Rebuilding 3D scene...');
+        const el = document.getElementById('ios-webgl-recovery');
+        if (el) el.classList.add('hidden');
         this.resize();
         this.loadZone(this.currentZone);
       }, false);
+
+      // iOS Safari bfcache 복원 및 화면 회전 시 캔버스 0x0 방지
+      window.addEventListener('pageshow', () => {
+        setTimeout(() => this.resize(), 120);
+      });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => this.resize(), 180);
+      });
 
       this.pbr = new window.ArchitecturalPBR(this.renderer);
       this.scene.environment = this.pbr.envMap;
@@ -1157,6 +1182,11 @@
 
     async loadVrmRecordForStudio(presetId, rawCfg) {
       const cfg = resolveAvatarConfig(presetId, rawCfg);
+      if (cfg.vrmModel !== 'custom' && window.createPixarVrmRecord) {
+        const rec = window.createPixarVrmRecord(cfg.vrmModel, cfg);
+        applyStyleToVrmRecord(rec, cfg);
+        return rec;
+      }
       const buf = await fetchVrmBufferCached(cfg.vrmModel);
       const rec = await parseVrmFromBuffer(buf);
       applyStyleToVrmRecord(rec, cfg);
@@ -1224,9 +1254,10 @@
     }
 
     resize() {
-      const rect = this.canvas.parentElement.getBoundingClientRect();
-      const w = Math.max(280, rect.width);
-      const h = Math.max(260, rect.height);
+      const parent = this.canvas.parentElement;
+      const rect = parent ? parent.getBoundingClientRect() : { width: 0, height: 0 };
+      const w = Math.max(280, rect.width || window.innerWidth || 375);
+      const h = Math.max(260, rect.height || window.innerHeight || 667);
       this.viewW = w;
       this.viewH = h;
       this.camera.aspect = w / h;
@@ -1304,8 +1335,11 @@
         return;
       }
 
-      fetchVrmBufferCached(targetModel)
-        .then((buf) => parseVrmFromBuffer(buf))
+      const loadRecPromise = (targetModel !== 'custom' && window.createPixarVrmRecord)
+        ? Promise.resolve(window.createPixarVrmRecord(targetModel, cfg))
+        : fetchVrmBufferCached(targetModel).then((buf) => parseVrmFromBuffer(buf));
+
+      loadRecPromise
         .then((rec) => {
           if (loadTicket !== av.vrmLoadTicket || !this.avatars.has(av.id)) return;
           if (av.vrmRecord && av.vrmRecord.wrapper) {

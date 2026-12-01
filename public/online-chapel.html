@@ -228,6 +228,23 @@
     <!-- 메인 Three.js 3D WebGL 캔버스 -->
     <canvas id="worldCanvas" class="w-full h-full block touch-none cursor-grab active:cursor-grabbing"></canvas>
 
+    <!-- iOS WebGL 메모리 부족 / 컨텍스트 손실·초기화 실패 복구 오버레이 (검은 화면 방지) -->
+    <div id="ios-webgl-recovery"
+      class="hidden fixed inset-0 z-[9999] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+      <div class="max-w-sm w-full rounded-3xl bg-slate-900 border border-amber-400/50 p-6 shadow-2xl space-y-4">
+        <div class="text-4xl">📱✨</div>
+        <h2 class="text-lg font-extrabold text-amber-300">3D 온라인 예배당 화면 복구</h2>
+        <p id="ios-webgl-recovery-msg" class="text-xs text-slate-300 leading-relaxed">
+          아이폰/모바일 메모리 절약 또는 네트워크 지연으로 3D 화면이 일시 중단되었습니다.<br/>
+          아래 버튼을 누르면 바로 다시 입장합니다. (카카오톡 등 인앱 브라우저에서는 <b>Safari로 열기</b>를 권장합니다.)
+        </p>
+        <button type="button" onclick="window.location.reload()"
+          class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">
+          🔄 3D 예배당 다시 열기
+        </button>
+      </div>
+    </div>
+
     <!-- 3D 캐릭터 머리 위 이름표 & 말풍선 투사 레이어 -->
     <div id="avatarOverlayLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
 
@@ -1481,12 +1498,12 @@
                     </label>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                    <button type="button" data-avkey="vrmModel" data-avval="fumiriya" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👨 샤기뱅 남주 (후미리야)</button>
-                    <button type="button" data-avkey="vrmModel" data-avval="sample_c" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👨 댄디 미소년 (아바타C)</button>
-                    <button type="button" data-avkey="vrmModel" data-avval="sample_b" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👩 시스루 단발 여주 (B)</button>
-                    <button type="button" data-avkey="vrmModel" data-avval="sample_a" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👩 청순 롱헤어 여주 (A)</button>
-                    <button type="button" data-avkey="vrmModel" data-avval="shino" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👩 단아한 장발 (시노)</button>
-                    <button type="button" data-avkey="vrmModel" data-avval="vita" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👩 상큼 보브컷 (비타)</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="fumiriya" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👦 픽사 웨이브 남주 (기본)</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="sample_c" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👦 픽사 댄디 남주</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="sample_b" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👧 픽사 시스루 단발 여주</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="sample_a" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👧 픽사 웨이브 여주 (성경)</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="shino" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👧 픽사 단아 장발 여주</button>
+                    <button type="button" data-avkey="vrmModel" data-avval="vita" class="av-opt-btn py-1.5 px-2 rounded-xl border text-[11px] font-extrabold cursor-pointer">👧 픽사 보브컷 여주</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1855,28 +1872,46 @@
 
   </div>
 
+  <script>
+    window.__showChapelFatalError = function (msg) {
+      var el = document.getElementById('ios-webgl-recovery');
+      var m = document.getElementById('ios-webgl-recovery-msg');
+      if (m && msg) m.textContent = msg;
+      if (el) el.classList.remove('hidden');
+    };
+  </script>
   <script type="module">
-    import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-    import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+    try {
+      const [THREE_MOD, GLTF_MOD, VRM_MOD] = await Promise.all([
+        import('three'),
+        import('three/addons/loaders/GLTFLoader.js'),
+        import('@pixiv/three-vrm')
+      ]);
 
-    window.THREE = THREE;
-    window.GLTFLoader = GLTFLoader;
-    window.VRMLoaderPlugin = VRMLoaderPlugin;
-    window.VRMUtils = VRMUtils;
+      window.THREE = THREE_MOD;
+      window.GLTFLoader = GLTF_MOD.GLTFLoader;
+      window.VRMLoaderPlugin = VRM_MOD.VRMLoaderPlugin;
+      window.VRMUtils = VRM_MOD.VRMUtils;
 
-    const loadScriptSequential = (src) => new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = reject;
-      document.body.appendChild(s);
-    });
+      const loadScriptSequential = (src) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error('스크립트 로드 실패: ' + src));
+        document.body.appendChild(s);
+      });
 
-    await loadScriptSequential('/qrcode.min.js');
-    await loadScriptSequential('/chapel-pbr.js?v=19');
-    await loadScriptSequential('/chapel-engine.js?v=19');
-    await loadScriptSequential('/chapel-app.js?v=19');
+      await loadScriptSequential('/qrcode.min.js');
+      await loadScriptSequential('/chapel-pbr.js?v=20');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=20');
+      await loadScriptSequential('/chapel-engine.js?v=20');
+      await loadScriptSequential('/chapel-app.js?v=20');
+    } catch (bootErr) {
+      console.error('[Chapel Bootstrap Error]', bootErr);
+      if (window.__showChapelFatalError) {
+        window.__showChapelFatalError('3D 예배당을 불러오는 중 오류가 발생했습니다. Safari 브라우저에서 새로고침해 주세요. (' + (bootErr && bootErr.message ? bootErr.message : 'Network/WebGL') + ')');
+      }
+    }
   </script>
 </body>
 
