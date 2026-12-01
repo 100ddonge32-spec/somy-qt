@@ -2171,9 +2171,33 @@
     }
 
     // =========================================================================
-    // 11) 🏛️ 실제 100% 3D 입체 고전 성조각상 (Full 3D Sculpted Meshes & Pedestals)
-    //     (미켈란젤로의 루브르 죽어가는 노예 / 바티칸 라오콘 군상 / 부활의 3D 대리석 십자가)
+    // 11) 🏛️ 실제 100% 3D 입체 기독교 성조각상 (Full 3D Sculpted Meshes & Pedestals)
+    //     (미켈란젤로의 피에타 / 부활하신 그리스도상 / 뒤러의 기도하는 손)
     // =========================================================================
+
+    // GLB 조각상 공통 로더 헬퍼
+    _loadSculptureGLB(url, grp, topY, material, rotY = 0) {
+      if (!window.GLTFLoader) return;
+      const loader = new window.GLTFLoader();
+      loader.load(
+        url,
+        (gltf) => {
+          const model = gltf.scene;
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.material = material;
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          model.position.set(0, topY, 0);
+          model.rotation.y = rotY;
+          grp.add(model);
+        },
+        undefined,
+        (err) => console.warn(`Sculpture GLB load failed (${url}):`, err)
+      );
+    }
 
     // 다단 박물관 대리석 대좌 베이스 헬퍼
     _createPedestal(width, depth, height, title, subtitle) {
@@ -2239,114 +2263,29 @@
       return { group: grp, topY: height + 0.04 };
     }
 
-    // 1) 🗿 미켈란젤로의 '죽어가는 노예' (Dying Slave by Michelangelo, Louvre Museum) - 100% 3D 입체 조각상
-    createMichelangeloDyingSlave() {
-      const { group: grp, topY } = this._createPedestal(1.3, 1.3, 0.88, '미켈란젤로 · 죽어가는 노예', '루브르 박물관 소장 · 1516');
-      const marbleMat = this.carraraMarbleMaterial();
-
-      if (window.GLTFLoader) {
-        const loader = new window.GLTFLoader();
-        loader.load(
-          '/models/sculptures/dying-slave.glb',
-          (gltf) => {
-            const model = gltf.scene;
-            model.traverse((child) => {
-              if (child.isMesh) {
-                child.material = marbleMat;
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-            });
-            model.position.set(0, topY, 0);
-            model.rotation.y = Math.PI; // 관람객 쪽을 바라봄
-            grp.add(model);
-          },
-          undefined,
-          (err) => console.warn('Dying slave GLB load failed:', err)
-        );
-      }
+    // 1) 🗿 미켈란젤로의 '피에타' (Michelangelo's Pietà) - 100% 3D 입체 조각상
+    createPietaSculpture() {
+      const { group: grp, topY } = this._createPedestal(2.4, 1.7, 0.85, '미켈란젤로 · 피에타 (Pietà)', '성 베드로 대성당 소장 · 1499');
+      this._loadSculptureGLB('/models/sculptures/pieta.glb', grp, topY, this.carraraMarbleMaterial(), 0);
       return grp;
     }
 
-    // 2) 🏛️ 바티칸 박물관 최고 걸작 '라오콘 군상' (The Laocoön Group) - 100% 3D 입체 조각상
-    createLaocoonSculpture() {
-      const { group: grp, topY } = this._createPedestal(2.2, 1.4, 0.85, '바티칸 라오콘 군상', '바티칸 벨베데레 소장 · 기원전 1세기');
-      const marbleMat = this.carraraMarbleMaterial();
-
-      if (window.GLTFLoader) {
-        const loader = new window.GLTFLoader();
-        loader.load(
-          '/models/sculptures/laocoon.glb',
-          (gltf) => {
-            const model = gltf.scene;
-            model.traverse((child) => {
-              if (child.isMesh) {
-                child.material = marbleMat;
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-            });
-            model.position.set(0, topY, 0);
-            model.rotation.y = Math.PI;
-            grp.add(model);
-          },
-          undefined,
-          (err) => console.warn('Laocoon GLB load failed:', err)
-        );
-      }
+    // 2) ✝️ 부활하신 그리스도상 (The Risen Christ) - 100% 3D 입체 조각상
+    createChristusSculpture() {
+      const { group: grp, topY } = this._createPedestal(1.4, 1.3, 0.90, '부활하신 그리스도상 (Christus)', '요한복음 11:25 · 나는 부활이요 생명이니');
+      this._loadSculptureGLB('/models/sculptures/christus.glb', grp, topY, this.carraraMarbleMaterial(), 0);
       return grp;
     }
 
-    // 3) ✝️ 부활의 영광 대리석 십자가 & 펼쳐진 성경 기념 조각상 (Monumental 3D Cross Sculpture) - 100% 3D 입체 조각품
-    createChristianCrossSculpture() {
-      const { group: grp, topY } = this._createPedestal(1.4, 1.2, 0.85, '부활의 영광 대리석 십자가', '갈라디아서 6:14 · 십자가의 자랑');
-      const marble = this.carraraMarbleMaterial();
-      const gold = this.louvreGoldMaterial();
-
-      const statueGrp = new THREE.Group();
-      statueGrp.position.y = topY;
-
-      // 3D 펼쳐진 성경책 (기단 상단 안착)
-      const bookGrp = new THREE.Group();
-      bookGrp.position.set(0, 0.08, 0.22);
-      const leftPage = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.48), marble);
-      leftPage.position.set(-0.20, 0, 0);
-      leftPage.rotation.z = 0.12;
-      const rightPage = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.48), marble);
-      rightPage.position.set(0.20, 0, 0);
-      rightPage.rotation.z = -0.12;
-      bookGrp.add(leftPage, rightPage);
-      statueGrp.add(bookGrp);
-
-      // 3D 입체 대리석 십자가 기둥 (Vertical Post)
-      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.36, 2.7, 0.26), marble);
-      crossV.position.set(0, 1.35, -0.05);
-      crossV.castShadow = true;
-      crossV.receiveShadow = true;
-
-      // 3D 입체 대리석 십자가 가로대 (Horizontal Crossbar)
-      const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.36, 0.26), marble);
-      crossH.position.set(0, 2.05, -0.05);
-      crossH.castShadow = true;
-      crossH.receiveShadow = true;
-
-      // 금장 베벨 엣지 테두리
-      const trimV = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.72, 0.04), gold);
-      trimV.position.set(0, 1.35, 0.085);
-      const trimH = new THREE.Mesh(new THREE.BoxGeometry(1.87, 0.38, 0.04), gold);
-      trimH.position.set(0, 2.05, 0.085);
-
-      // 중앙 3차원 골드 성광(Radiant Sunburst) 광배 링
-      const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.04, 12, 36), gold);
-      haloRing.position.set(0, 2.05, -0.05);
-
-      // 상단 금장 'INRI' 명패
-      const inri = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.15, 0.06), gold);
-      inri.position.set(0, 2.58, 0.085);
-
-      statueGrp.add(crossV, crossH, trimV, trimH, haloRing, inri);
-      grp.add(statueGrp);
-
+    // 3) 🙏 알브레히트 뒤러의 '기도하는 손' (Praying Hands) - 100% 3D 입체 조각상
+    createPrayingHandsSculpture() {
+      const { group: grp, topY } = this._createPedestal(1.3, 1.3, 0.88, '뒤러 · 기도하는 손 (Praying Hands)', '데살로니가전서 5:17 · 쉬지 말고 기도하라');
+      const bronzeMarble = new THREE.MeshStandardMaterial({
+        color: 0xd6cfc2,
+        roughness: 0.34,
+        metalness: 0.08
+      });
+      this._loadSculptureGLB('/models/sculptures/praying_hands.glb', grp, topY, bronzeMarble, Math.PI * 0.18);
       return grp;
     }
   }

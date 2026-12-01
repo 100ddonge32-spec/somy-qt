@@ -1003,31 +1003,31 @@
   // 🗿 기독교 신앙 고전 성조각(Christian Sculptures) 컬렉션 (갤러리 100% 3D 입체 조각 전시)
   const GALLERY_SCULPTURES = [
     {
-      id: 'dying_slave',
-      title: '미켈란젤로 · 죽어가는 노예 (Dying Slave)',
-      bible: '로마서 8:1-2, 시편 31:5',
-      artist: '미켈란젤로 부오나로티 (Michelangelo Buonarroti, 1513-1516)',
-      material: '이탈리아 카라라 순백 대리석 (루브르 박물관 소장 실제 3D 입체 스캔)',
-      desc: '루브르 박물관의 불후의 최고 걸작. 인간의 육신과 고통의 결박에서 벗어나 하나님의 영원한 품으로 승화되는 영혼의 안식과 해방을 묘사한 실제 3D 입체 대리석 조각상입니다.',
-      meditation: '🙏 묵상 질문: 오늘 내 삶을 얽매는 세상의 멍에를 벗어버리고, 그리스도 예수 안에서 참된 해방과 자유를 누리고 있습니까?'
+      id: 'pieta',
+      title: '미켈란젤로의 피에타 (Pietà)',
+      bible: '요한복음 19:25-27, 이사야 53:4-5',
+      artist: '미켈란젤로 부오나로티 (Michelangelo Buonarroti, 1498-1499)',
+      material: '이탈리아 카라라 순백 대리석 (실물 3D 입체 스캔)',
+      desc: '십자가에서 내려지신 예수 그리스도의 시신을 무릎에 안고 고요히 슬픔을 품은 성모 마리아를 조각한 르네상스 최고의 걸작입니다. 인간의 고통을 넘어선 거룩한 사랑과 구속의 은혜를 360도 3D 입체 조각으로 묵상할 수 있습니다.',
+      meditation: '🙏 묵상 질문: 우리 죄를 대신 지시고 고난받으신 예수 그리스도의 십자가 사랑 앞에 오늘 어떤 감사와 경배를 올려드리고 있습니까?'
     },
     {
-      id: 'laocoon',
-      title: '바티칸 라오콘 군상 (The Laocoön Group)',
-      bible: '시편 91:1-4, 시편 124:7',
-      artist: '고대 로도스 조각가 아게산드로스 외 (Agesander of Rhodes)',
-      material: '이탈리아 카라라 대리석 (바티칸 벨베데레 소장 실제 3D 입체 스캔)',
-      desc: '바티칸 박물관의 세계적인 최고 걸작. 거대한 바다 뱀의 시험 속에서도 하나님의 구원을 갈망하는 인간의 실존과 건지심을 묵상하게 하는 압도적인 3D 입체 대리석 군상 조각입니다.',
-      meditation: '🙏 묵상 질문: 인생의 거대한 시련과 시험을 만났을 때, 나의 반석이시요 피난처이신 주님께 부르짖고 있습니까?'
+      id: 'christus',
+      title: '부활하신 그리스도상 (The Risen Christ)',
+      bible: '요한복음 11:25-26, 고린도전서 15:20',
+      artist: '토르발센 / 미켈란젤로 부활의 그리스도 전통',
+      material: '이탈리아 카라라 순백 대리석 (실물 3D 입체 스캔)',
+      desc: '죽음과 무덤의 권세를 이기시고 부활하신 예수 그리스도께서 승리의 십자가와 함께 서 계신 모습을 담은 3D 입체 대리석 조각상입니다. 우리에게 영원한 소망과 참된 평안을 선포하시는 주님을 묵상하게 합니다.',
+      meditation: '🙏 묵상 질문: 부활의 주님께서 오늘 내 삶의 두려움과 염려를 향해 “너희에게 평강이 있을지어다” 말씀하심을 믿음으로 받고 있습니까?'
     },
     {
-      id: 'cross',
-      title: '부활의 영광 대리석 십자가 (The Glorious Cross)',
-      bible: '갈라디아서 6:14, 고린도전서 1:18',
-      artist: '기독교 신앙 고전 기념 조각 (Classic Christian Monument)',
-      material: '카라라 순백 대리석 & 순금 성광 (Carrara Marble & Pure Gold)',
-      desc: '죽음을 이기시고 영원히 승리하신 예수 그리스도의 십자가를 웅장한 3D 입체 대리석과 골드 성광(Halo)으로 조각한 걸작. 기단 위 펼쳐진 성경책과 함께 영원한 구원의 도를 증언합니다.',
-      meditation: '🙏 묵상 질문: 내게는 우리 주 예수 그리스도의 십자가 외에 결코 자랑할 것이 없음을 매일 고백하고 있습니까?'
+      id: 'praying_hands',
+      title: '알브레히트 뒤러 · 기도하는 손 (Praying Hands)',
+      bible: '데살로니가전서 5:17, 야고보서 5:16',
+      artist: '알브레히트 뒤러 (Albrecht Dürer, 1508) 오마주 3D 조각',
+      material: '고전 사암 · 대리석 입체 조각 (3D Sculpted Mesh)',
+      desc: '친구 한스의 희생으로 예술을 이어간 뒤러가, 고된 노동으로 거칠어졌으나 간절히 두 손을 모아 하나님께 기도하던 친구의 손을 기리며 남긴 불후의 명작을 3D 입체 조각으로 구현했습니다.',
+      meditation: '🙏 묵상 질문: 오늘 나의 두 손은 누구를 위해, 그리고 하나님의 나라와 뜻을 구하며 진실하게 모아지고 있습니까?'
     }
   ];
   window.GALLERY_SCULPTURES = GALLERY_SCULPTURES;
@@ -2557,88 +2557,88 @@
       }
 
       // 6. 🗿 기독교 신앙 고전 성조각상 3대 걸작 전시 (100% 리얼 3D 입체 조각상 & 전용 핀 스포트라이트)
-      // 1) 🗿 미켈란젤로의 '죽어가는 노예' (중앙 그랜드 러너 z = -3.5 / 루브르 소장 실물 3D 입체 조각)
-      const dyingSlave = this.pbr.createMichelangeloDyingSlave();
-      dyingSlave.position.set(0, 0, -3.5);
-      this.roomGroup.add(dyingSlave);
+      // 1) 🗿 미켈란젤로의 '피에타' (중앙 그랜드 러너 z = -3.5 / 실물 3D 입체 조각)
+      const pietaStatue = this.pbr.createPietaSculpture();
+      pietaStatue.position.set(0, 0, -3.5);
+      this.roomGroup.add(pietaStatue);
 
-      const spotSlave = new THREE.SpotLight(0xfff6e5, 1.45, 18, Math.PI / 6, 0.45);
-      spotSlave.position.set(0, 9.8, -1.8);
-      spotSlave.target = dyingSlave;
-      this.roomGroup.add(spotSlave);
+      const spotPieta = new THREE.SpotLight(0xfff6e5, 1.45, 18, Math.PI / 6, 0.45);
+      spotPieta.position.set(0, 9.8, -1.5);
+      spotPieta.target = pietaStatue;
+      this.roomGroup.add(spotPieta);
 
-      const ropeSlave = this.pbr.createLouvreStanchionBarrier(3.4);
-      ropeSlave.position.set(0, 0, -1.8);
-      this.roomGroup.add(ropeSlave);
+      const ropePieta = this.pbr.createLouvreStanchionBarrier(3.6);
+      ropePieta.position.set(0, 0, -1.6);
+      this.roomGroup.add(ropePieta);
 
       this.interactables.push({
-        id: 'sculpture_dying_slave',
+        id: 'sculpture_pieta',
         type: 'sculpture',
         category: 'sculpture',
         index: 0,
-        label: "🗿 미켈란젤로의 '죽어가는 노예' 3D 입체 조각 해설 보기",
+        label: "🗿 미켈란젤로의 '피에타 (Pietà)' 3D 입체 조각 해설 보기",
         sculpture: GALLERY_SCULPTURES[0],
         x: 0,
         y: 0,
-        z: -1.6,
+        z: -1.4,
         radius: 3.2,
-        mesh: dyingSlave.children[0]
+        mesh: pietaStatue.children[0]
       });
 
-      // 2) 🏛️ 바티칸 박물관 최고 걸작 '라오콘 군상' (북측 성소 제단 중앙 z = -20.5 / 실물 3D 입체 군상)
-      const laocoon = this.pbr.createLaocoonSculpture();
-      laocoon.position.set(0, 0, -20.5);
-      this.roomGroup.add(laocoon);
+      // 2) ✝️ '부활하신 그리스도상' (북측 성소 제단 중앙 z = -20.5 / 실물 3D 입체 조각)
+      const christusStatue = this.pbr.createChristusSculpture();
+      christusStatue.position.set(0, 0, -20.5);
+      this.roomGroup.add(christusStatue);
 
-      const spotLaocoon = new THREE.SpotLight(0xfff1dc, 1.5, 20, Math.PI / 5, 0.4);
-      spotLaocoon.position.set(0, 10.2, -18.5);
-      spotLaocoon.target = laocoon;
-      this.roomGroup.add(spotLaocoon);
+      const spotChristus = new THREE.SpotLight(0xfff1dc, 1.5, 20, Math.PI / 5, 0.4);
+      spotChristus.position.set(0, 10.2, -18.5);
+      spotChristus.target = christusStatue;
+      this.roomGroup.add(spotChristus);
 
-      const ropeLaocoon = this.pbr.createLouvreStanchionBarrier(4.0);
-      ropeLaocoon.position.set(0, 0, -18.5);
-      this.roomGroup.add(ropeLaocoon);
+      const ropeChristus = this.pbr.createLouvreStanchionBarrier(3.8);
+      ropeChristus.position.set(0, 0, -18.5);
+      this.roomGroup.add(ropeChristus);
 
       this.interactables.push({
-        id: 'sculpture_laocoon',
+        id: 'sculpture_christus',
         type: 'sculpture',
         category: 'sculpture',
         index: 1,
-        label: "🏛️ 바티칸 박물관 '라오콘 군상' 3D 입체 조각 해설 보기",
+        label: "✝️ '부활하신 그리스도상 (Christus)' 3D 입체 조각 해설 보기",
         sculpture: GALLERY_SCULPTURES[1],
         x: 0,
         y: 0,
         z: -18.2,
         radius: 3.2,
-        mesh: laocoon.children[0]
+        mesh: christusStatue.children[0]
       });
 
-      // 3) ✝️ 부활의 영광 대리석 십자가 기념 조각상 (남측 입구 전방 z = 10.5 / 100% 3D 입체 조각)
-      const crossStatue = this.pbr.createChristianCrossSculpture();
-      crossStatue.position.set(0, 0, 10.5);
-      this.roomGroup.add(crossStatue);
+      // 3) 🙏 알브레히트 뒤러의 '기도하는 손' (남측 입구 전방 z = 10.5 / 100% 3D 입체 조각)
+      const prayingHandsStatue = this.pbr.createPrayingHandsSculpture();
+      prayingHandsStatue.position.set(0, 0, 10.5);
+      this.roomGroup.add(prayingHandsStatue);
 
-      const spotCross = new THREE.SpotLight(0xffedd5, 1.35, 16, Math.PI / 6, 0.5);
-      spotCross.position.set(0, 9.5, 12.0);
-      spotCross.target = crossStatue;
-      this.roomGroup.add(spotCross);
+      const spotHands = new THREE.SpotLight(0xffedd5, 1.35, 16, Math.PI / 6, 0.5);
+      spotHands.position.set(0, 9.5, 12.0);
+      spotHands.target = prayingHandsStatue;
+      this.roomGroup.add(spotHands);
 
-      const ropeCross = this.pbr.createLouvreStanchionBarrier(3.2);
-      ropeCross.position.set(0, 0, 12.2);
-      this.roomGroup.add(ropeCross);
+      const ropeHands = this.pbr.createLouvreStanchionBarrier(3.2);
+      ropeHands.position.set(0, 0, 12.2);
+      this.roomGroup.add(ropeHands);
 
       this.interactables.push({
-        id: 'sculpture_cross',
+        id: 'sculpture_praying_hands',
         type: 'sculpture',
         category: 'sculpture',
         index: 2,
-        label: "✝️ '부활의 영광 대리석 십자가' 3D 입체 조각 해설 보기",
+        label: "🙏 알브레히트 뒤러 '기도하는 손' 3D 입체 조각 해설 보기",
         sculpture: GALLERY_SCULPTURES[2],
         x: 0,
         y: 0,
         z: 12.5,
         radius: 3.0,
-        mesh: crossStatue.children[0]
+        mesh: prayingHandsStatue.children[0]
       });
 
       // 7. 중앙 & 북측 루브르 퀄팅 가죽 감상 벤치 4좌석 (조각상과 벽면 명화를 편안히 관람)
