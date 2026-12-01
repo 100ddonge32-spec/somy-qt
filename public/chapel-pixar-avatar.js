@@ -45,11 +45,13 @@
     const parentWorldQuatsInv = {};
     const matList = [];
 
-    // 1. 클론 내부의 모든 Bone 수집
+    // 1. 클론 내부의 모든 Bone 수집 (Three.js GLTFLoader가 '.'을 제거한 이름도 함께 매핑)
     const clonedBonesByName = {};
     cloned.traverse((obj) => {
-      if (obj.isBone && obj.name && !clonedBonesByName[obj.name]) {
-        clonedBonesByName[obj.name] = obj;
+      if (obj.isBone && obj.name) {
+        if (!clonedBonesByName[obj.name]) clonedBonesByName[obj.name] = obj;
+        const clean = obj.name.replace(/\./g, '');
+        if (!clonedBonesByName[clean]) clonedBonesByName[clean] = obj;
       }
     });
 
@@ -73,22 +75,34 @@
         const reboundBones = obj.skeleton.bones.map((oldB) => clonedBonesByName[oldB.name] || oldB);
         obj.bind(new THREE.Skeleton(reboundBones, obj.skeleton.boneInverses), obj.bindMatrix);
         reboundBones.forEach((b) => {
-          if (b && b.name && !bones[b.name]) {
-            bones[b.name] = b;
-            restQuats[b.name] = b.quaternion.clone();
-            restPos[b.name] = b.position.clone();
+          if (b && b.name) {
+            if (!bones[b.name]) {
+              bones[b.name] = b;
+              restQuats[b.name] = b.quaternion.clone();
+              restPos[b.name] = b.position.clone();
+            }
           }
         });
       }
     });
 
-    // fallback: 혹시 skeleton.bones에서 빠진 본 보충
+    // fallback + dot-stripped alias 등록 ('upper_arm.L' -> 'upper_armL' 호환)
     Object.keys(clonedBonesByName).forEach((name) => {
+      const b = clonedBonesByName[name];
       if (!bones[name]) {
-        const b = clonedBonesByName[name];
         bones[name] = b;
         restQuats[name] = b.quaternion.clone();
         restPos[name] = b.position.clone();
+      }
+    });
+    ['upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hand.L', 'hand.R',
+     'thigh.L', 'thigh.R', 'shin.L', 'shin.R', 'foot.L', 'foot.R', 'shoulder.L', 'shoulder.R', 'spine.001'].forEach((dotName) => {
+      const noDot = dotName.replace(/\./g, '');
+      const b = bones[dotName] || bones[noDot];
+      if (b) {
+        bones[dotName] = b;
+        restQuats[dotName] = b.quaternion.clone();
+        restPos[dotName] = b.position.clone();
       }
     });
 
