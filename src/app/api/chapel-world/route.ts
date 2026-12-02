@@ -722,6 +722,13 @@ export async function POST(req: NextRequest) {
                 }
             }
             return NextResponse.json({ success: true, state: await attachLiveSomyQtShares(state, churchId) });
+        } else if (action === 'delete_bible_log') {
+            const id = String(payload?.id || '');
+            if (Array.isArray(state.bibleLogs) && id) {
+                state.bibleLogs = state.bibleLogs.filter((l) => l.id !== id);
+                await saveStateToDb(state, churchId);
+            }
+            return NextResponse.json({ success: true, state: await attachLiveSomyQtShares(state, churchId) });
         } else if (action === 'update_room_board') {
             const roomKey = String(payload?.roomKey || 'sanctuary');
             const boardData = payload?.board || {};

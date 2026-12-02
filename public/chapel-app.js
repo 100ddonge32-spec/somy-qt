@@ -3541,6 +3541,7 @@
 
     listEl.innerHTML = filtered.map((l) => {
       const th = getPlanBadgeTheme(l.planName);
+      const canDelete = (l.reader === myName) || isUserLeaderOrAdmin();
       return `
         <div class="p-3 rounded-xl bg-white border border-slate-200 border-l-4 ${th.border} shadow-sm flex items-start justify-between gap-2.5">
           <div class="min-w-0 flex-1 space-y-1.5">
@@ -3553,9 +3554,12 @@
             </div>
             <div class="text-xs sm:text-[13px] font-semibold text-slate-800 leading-relaxed break-keep">${String(l.comment || '').replace(/</g, '&lt;')}</div>
           </div>
-          <button data-blid="${l.id}" class="bible-log-amen-btn shrink-0 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black cursor-pointer">
-            🙏 ${l.amens || 1}
-          </button>
+          <div class="shrink-0 flex items-center gap-1">
+            <button data-blid="${l.id}" class="bible-log-amen-btn px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-xs font-black cursor-pointer">
+              🙏 ${l.amens || 1}
+            </button>
+            ${canDelete ? `<button data-del-blid="${l.id}" class="bible-log-del-btn px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold cursor-pointer" title="삭제">🗑️</button>` : ''}
+          </div>
         </div>
       `;
     }).join('');
@@ -3568,6 +3572,22 @@
           worldState = res.state;
           renderBibleBoard();
           broadcastEvent('bible_log_sync', { bibleLogs: worldState.bibleLogs });
+        }
+      });
+    });
+
+    listEl.querySelectorAll('.bible-log-del-btn').forEach((b) => {
+      b.addEventListener('click', async () => {
+        if (!confirm('이 예스통독 인증 기록을 삭제하시겠습니까?')) return;
+        const id = b.getAttribute('data-del-blid');
+        const res = await postChapelApi('delete_bible_log', { id });
+        if (res && res.success && res.state) {
+          worldState = res.state;
+          renderBibleBoard();
+          broadcastEvent('bible_log_sync', { bibleLogs: worldState.bibleLogs });
+          toast('🗑️ 예스통독 인증 기록이 삭제되었습니다');
+        } else {
+          toast('⚠️ 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.');
         }
       });
     });

@@ -235,7 +235,7 @@
         <div class="text-4xl">📱✨</div>
         <h2 class="text-lg font-extrabold text-amber-300">3D 온라인 예배당 화면 복구</h2>
         <p id="ios-webgl-recovery-msg" class="text-xs text-slate-300 leading-relaxed">
-          아이폰/모바일 메모리 절약 또는 네트워크 지연으로 3D 화면이 일시 중단되었습니다.<br/>
+          아이폰/모바일 메모리 절약 또는 네트워크 지연으로 3D 화면이 일시 중단되었습니다.<br />
           아래 버튼을 누르면 바로 다시 입장합니다. (카카오톡 등 인앱 브라우저에서는 <b>Safari로 열기</b>를 권장합니다.)
         </p>
         <button type="button" onclick="window.location.reload()"
@@ -250,8 +250,7 @@
 
     <!-- 1. 상단 글로벌 HUD 바 (3개 시각적 그룹으로 깔끔하게 정돈 + 통합 게시판 원터치 버튼) -->
     <!-- 1. 상단 글로벌 HUD 바 (필수 정보는 항상 노출 + 변경/조작 도구는 펼치기 버튼으로 쾌적화) -->
-    <div
-      class="absolute top-2 sm:top-3.5 inset-x-2 sm:inset-x-4 flex flex-col gap-1.5 pointer-events-none z-20"
+    <div class="absolute top-2 sm:top-3.5 inset-x-2 sm:inset-x-4 flex flex-col gap-1.5 pointer-events-none z-20"
       style="padding-top: env(safe-area-inset-top, 0px);">
       <!-- 1단 (상시 노출 필수 정보 및 글로벌 메뉴): 소미홈 · 장소배지 · 꾸미기 · 도구 펼치기 토글 · 전체메뉴 -->
       <div class="pointer-events-auto flex items-center justify-between gap-1 w-full max-w-full overflow-hidden">
@@ -265,7 +264,8 @@
           <button id="btn-presence-list"
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 active:scale-95 transition backdrop-blur-md border border-amber-400/40 text-[11px] font-extrabold shadow-lg min-w-0 truncate cursor-pointer text-left"
             title="접속 성도 목록 및 위치 보기">
-            <span id="zone-title-badge" class="text-amber-300 truncate max-w-[70px] xs:max-w-[105px] sm:max-w-none">🌿 앞마당 정원</span>
+            <span id="zone-title-badge" class="text-amber-300 truncate max-w-[70px] xs:max-w-[105px] sm:max-w-none">🌿
+              앞마당 정원</span>
             <span class="text-white/30 mx-0.5">|</span>
             <span id="online-count-label" class="text-emerald-300 whitespace-nowrap shrink-0">🟢 1명</span>
             <span class="text-[9px] text-amber-300/80 hidden xs:inline">👥</span>
@@ -284,7 +284,8 @@
             class="inline-flex items-center gap-1 px-2 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 backdrop-blur-md border border-amber-300/40 text-[11px] font-bold text-white cursor-pointer shadow shrink-0">
             <span id="my-expr-badge">✨</span>
             <span id="my-name-badge" class="hidden md:inline">백동희 성도</span>
-            <span class="px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-300 text-[10px] font-extrabold">꾸미기</span>
+            <span
+              class="px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-300 text-[10px] font-extrabold">꾸미기</span>
           </button>
 
           <button id="btn-campus-hub"
@@ -295,7 +296,8 @@
       </div>
 
       <!-- 2단 (펼쳐지는 도구 드로어: 평소에는 숨겨져 시야 확보, 필요할 때 원터치로 편리하게 조작) -->
-      <div id="top-tools-drawer" class="hidden pointer-events-auto flex items-center justify-between gap-1 overflow-x-auto no-scrollbar w-full py-1 px-1 rounded-2xl bg-black/85 backdrop-blur-lg border border-white/15 shadow-2xl transition">
+      <div id="top-tools-drawer"
+        class="hidden pointer-events-auto flex items-center justify-between gap-1 overflow-x-auto no-scrollbar w-full py-1 px-1 rounded-2xl bg-black/85 backdrop-blur-lg border border-white/15 shadow-2xl transition">
         <!-- 좌측: 현재 방 전용 바로가기 버튼 (상황에 따라 노출) -->
         <div class="inline-flex items-center gap-1 shrink-0">
           <button id="btn-sarang-Menu"
@@ -344,7 +346,8 @@
           <button id="btn-mic-toggle"
             class="shrink-0 px-1.5 sm:px-2 py-1 rounded-full hover:bg-white/10 text-emerald-300 text-[10px] sm:text-[11px] font-extrabold cursor-pointer flex items-center gap-1">
             <span id="mic-btn-label">🎙️</span>
-            <span id="mic-meter-wrap" class="hidden inline-flex w-4 sm:w-5 h-1.5 bg-black/60 rounded-full overflow-hidden">
+            <span id="mic-meter-wrap"
+              class="hidden inline-flex w-4 sm:w-5 h-1.5 bg-black/60 rounded-full overflow-hidden">
               <span id="mic-meter-bar" class="h-full bg-emerald-400" style="width:0%"></span>
             </span>
           </button>
@@ -459,12 +462,16 @@
     <div id="bgm-mini-bar"
       class="hidden absolute top-16 right-3 sm:right-4 bg-indigo-950/95 backdrop-blur-md border border-indigo-400/50 rounded-2xl p-2 flex flex-col items-end gap-1.5 z-20 max-w-[92vw] shadow-2xl">
       <div class="flex items-center gap-2 w-full justify-between">
-        <span id="bgm-mini-label" class="text-[11px] font-extrabold text-indigo-200 truncate max-w-[165px]">🎵 기도음악</span>
+        <span id="bgm-mini-label" class="text-[11px] font-extrabold text-indigo-200 truncate max-w-[165px]">🎵
+          기도음악</span>
         <button id="btn-stop-bgm-mini"
-          class="px-2 py-0.5 rounded-lg bg-rose-500/50 hover:bg-rose-500/70 text-white text-[11px] font-bold cursor-pointer">⏹️ 끄기</button>
+          class="px-2 py-0.5 rounded-lg bg-rose-500/50 hover:bg-rose-500/70 text-white text-[11px] font-bold cursor-pointer">⏹️
+          끄기</button>
       </div>
-      <div id="bgm-yt-wrap" class="hidden w-[220px] h-[124px] rounded-xl overflow-hidden border border-indigo-400/40 bg-black">
-        <iframe id="bgmYtIframe" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <div id="bgm-yt-wrap"
+        class="hidden w-[220px] h-[124px] rounded-xl overflow-hidden border border-indigo-400/40 bg-black">
+        <iframe id="bgmYtIframe" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture"
+          allowfullscreen></iframe>
       </div>
     </div>
 
@@ -477,16 +484,23 @@
           <span id="dock-expand-hint" class="text-[10px] text-sky-200/70 font-normal hidden sm:inline">(터치 시 확대)</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
-          <button id="btn-fullscreen-dock" class="text-xs px-2 py-0.5 rounded bg-sky-600/80 hover:bg-sky-500 text-white cursor-pointer font-bold" title="화면 크게 보기">⛶ 확대</button>
-          <button id="btn-close-dock" class="text-xs px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white cursor-pointer">접기 ✕</button>
+          <button id="btn-fullscreen-dock"
+            class="text-xs px-2 py-0.5 rounded bg-sky-600/80 hover:bg-sky-500 text-white cursor-pointer font-bold"
+            title="화면 크게 보기">⛶ 확대</button>
+          <button id="btn-close-dock"
+            class="text-xs px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white cursor-pointer">접기 ✕</button>
         </div>
       </div>
-      <div id="dock-media-container" class="w-full aspect-video bg-black relative cursor-pointer group" title="터치하여 화면 크게 보기">
+      <div id="dock-media-container" class="w-full aspect-video bg-black relative cursor-pointer group"
+        title="터치하여 화면 크게 보기">
         <iframe id="dockEmbedFrame" class="hidden w-full h-full border-0" allow="autoplay; encrypted-media; fullscreen"
           allowfullscreen></iframe>
         <video id="screenShareVideo" autoplay playsinline class="hidden w-full h-full object-contain"></video>
-        <div id="dock-touch-overlay" class="absolute inset-0 bg-transparent group-hover:bg-white/5 transition flex items-center justify-center pointer-events-none">
-          <span class="opacity-0 group-hover:opacity-100 transition px-2.5 py-1 rounded-full bg-slate-950/80 text-sky-300 text-[11px] font-extrabold shadow">🔍 화면 터치 시 크게 보기</span>
+        <div id="dock-touch-overlay"
+          class="absolute inset-0 bg-transparent group-hover:bg-white/5 transition flex items-center justify-center pointer-events-none">
+          <span
+            class="opacity-0 group-hover:opacity-100 transition px-2.5 py-1 rounded-full bg-slate-950/80 text-sky-300 text-[11px] font-extrabold shadow">🔍
+            화면 터치 시 크게 보기</span>
         </div>
       </div>
     </div>
@@ -495,7 +509,8 @@
     <div id="media-fullscreen-modal"
       class="hidden fixed inset-0 bg-black/95 z-50 flex flex-col justify-between p-2 sm:p-4 backdrop-blur-md">
       <!-- 상단 컨트롤 헤더 -->
-      <div class="flex items-center justify-between px-2 sm:px-4 py-2 bg-slate-900/90 rounded-2xl border border-sky-400/50 shadow-2xl">
+      <div
+        class="flex items-center justify-between px-2 sm:px-4 py-2 bg-slate-900/90 rounded-2xl border border-sky-400/50 shadow-2xl">
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
           <span id="fs-modal-title" class="text-xs sm:text-sm font-extrabold text-sky-300">🖥️ 실시간 공유 화면 크게 보기</span>
@@ -514,9 +529,12 @@
 
       <!-- 중앙 초대형 미디어 표시 영역 -->
       <div class="flex-1 w-full max-h-[calc(100vh-80px)] flex items-center justify-center p-1 sm:p-2 overflow-hidden">
-        <video id="screenShareVideoFs" autoplay playsinline class="hidden max-w-full max-h-full object-contain rounded-xl shadow-2xl border border-sky-400/30"></video>
-        <iframe id="dockEmbedFrameFs" class="hidden w-full h-full border-0 rounded-xl" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
-        <canvas id="boardCanvasFs" class="hidden max-w-full max-h-full object-contain rounded-xl shadow-2xl border border-sky-400/30"></canvas>
+        <video id="screenShareVideoFs" autoplay playsinline
+          class="hidden max-w-full max-h-full object-contain rounded-xl shadow-2xl border border-sky-400/30"></video>
+        <iframe id="dockEmbedFrameFs" class="hidden w-full h-full border-0 rounded-xl"
+          allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+        <canvas id="boardCanvasFs"
+          class="hidden max-w-full max-h-full object-contain rounded-xl shadow-2xl border border-sky-400/30"></canvas>
       </div>
     </div>
 
@@ -573,7 +591,8 @@
     </div>
 
     <!-- 2. 최하단 7개 공간 빠른 이동(Quick-Warp): 콤팩트 토글 버튼 + 원터치 격자형 선택 팝업 -->
-    <div id="bottom-zone-nav-container" class="absolute bottom-2.5 inset-x-2.5 flex flex-col items-center pointer-events-none z-20"
+    <div id="bottom-zone-nav-container"
+      class="absolute bottom-2.5 inset-x-2.5 flex flex-col items-center pointer-events-none z-20"
       style="padding-bottom: env(safe-area-inset-bottom, 0px);">
 
       <!-- 펼쳐지는 7개 공간 선택 그리드 팝업 (모바일 화면 터치 시 한눈에 클릭 가능) -->
@@ -584,12 +603,14 @@
             <span>🚀</span>
             <span>공간 빠른 이동</span>
           </div>
-          <button id="btn-close-zone-sheet" class="text-white/60 hover:text-white text-xs font-bold px-2 py-0.5 rounded-full hover:bg-white/10 cursor-pointer">
+          <button id="btn-close-zone-sheet"
+            class="text-white/60 hover:text-white text-xs font-bold px-2 py-0.5 rounded-full hover:bg-white/10 cursor-pointer">
             ✕ 닫기
           </button>
         </div>
         <!-- 2열 또는 3열 그리드로 모든 공간 버튼을 한눈에 바로 터치 가능 -->
-        <div id="bottom-zone-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[48dvh] overflow-y-auto no-scrollbar py-0.5">
+        <div id="bottom-zone-grid"
+          class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-[48dvh] overflow-y-auto no-scrollbar py-0.5">
           <button data-zone="garden"
             class="zone-tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 shadow cursor-pointer text-left">
             <span>🌿</span>
@@ -639,7 +660,8 @@
           class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-950/90 hover:bg-slate-900 text-amber-300 border border-amber-400/60 backdrop-blur-md shadow-2xl text-xs font-extrabold cursor-pointer transition active:scale-95">
           <span id="cur-zone-icon">🌿</span>
           <span id="cur-zone-name" class="font-extrabold text-white">앞마당 정원</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wide">공간이동 ▲</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wide">공간이동
+            ▲</span>
         </button>
       </div>
     </div>
@@ -654,14 +676,17 @@
         <div class="flex items-center justify-between">
           <span class="text-sm font-extrabold text-sky-300">👨‍🏫 공간 스마트 칠판 · 화이트보드 · PPT · 화면공유</span>
           <div class="flex items-center gap-2">
-            <span id="board-leader-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30">👑 진행자 권한</span>
+            <span id="board-leader-badge"
+              class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30">👑
+              진행자 권한</span>
             <button data-close="board-modal"
               class="px-2.5 py-1 rounded-lg bg-slate-700 text-xs cursor-pointer">닫기</button>
           </div>
         </div>
 
         <!-- 성도(일반 참여자) 안내 배너 -->
-        <div id="board-permission-notice" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs space-y-1">
+        <div id="board-permission-notice"
+          class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs space-y-1">
           <div class="font-extrabold flex items-center gap-1">🔒 칠판/화면공유는 관리자 및 모임 리더만 게시할 수 있습니다</div>
           <div class="text-[11px] text-amber-200/80">현재 진행 중인 강의 및 화면공유는 정면 대형 칠판과 화면 뷰어를 통해 모든 성도에게 실시간 중계됩니다.</div>
         </div>
@@ -876,13 +901,17 @@
             <span class="text-xs font-extrabold text-amber-300 px-1">📅 통독 방식:</span>
             <div class="flex flex-wrap items-center gap-1.5 flex-1">
               <button type="button" data-qplan="chronological"
-                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">⏳ 연대기순</button>
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">⏳
+                연대기순</button>
               <button type="button" data-qplan="canonical"
-                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">📖 순서정독</button>
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">📖
+                순서정독</button>
               <button type="button" data-qplan="balanced"
-                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">⚖️ 균형통독</button>
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">⚖️
+                균형통독</button>
               <button type="button" data-qplan="nt_psalms"
-                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">🌱 신약·시편</button>
+                class="bible-qplan-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-extrabold cursor-pointer border border-slate-600">🌱
+                신약·시편</button>
             </div>
             <button type="button" id="btn-open-plan-tab"
               class="px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shrink-0">
@@ -1375,9 +1404,13 @@
         <div class="flex items-center justify-between pb-2 border-b border-white/15">
           <div class="flex items-center gap-2">
             <span class="text-base font-extrabold text-amber-300">👥 실시간 접속 성도 현황</span>
-            <span id="presence-modal-total-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">1명 온라인</span>
+            <span id="presence-modal-total-badge"
+              class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-400/30">1명
+              온라인</span>
           </div>
-          <button data-close="presence-modal" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕ 닫기</button>
+          <button data-close="presence-modal"
+            class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕
+            닫기</button>
         </div>
 
         <p class="text-[11px] text-slate-400 m-0">현재 온라인 캠퍼스에 접속한 성도님들의 위치와 상태입니다. 성도님이 계신 공간으로 바로 이동할 수 있습니다.</p>
@@ -1404,10 +1437,13 @@
         </div>
 
         <!-- 성도 안내용 배너 (관리자가 올린 음악 청취 전용) -->
-        <div id="bgm-listener-notice" class="hidden p-3 rounded-xl bg-indigo-950/80 border border-indigo-400/40 text-indigo-100 text-xs space-y-2">
+        <div id="bgm-listener-notice"
+          class="hidden p-3 rounded-xl bg-indigo-950/80 border border-indigo-400/40 text-indigo-100 text-xs space-y-2">
           <div class="font-extrabold text-amber-300 flex items-center gap-1">🎧 공간 공용 기도음악 실시간 청취 중</div>
-          <div class="text-[11px] text-indigo-200">관리자/인도자가 방 전체에 틀어놓은 유튜브 기도음악 및 은혜 패드 반주가 모든 성도에게 동일하게 동기화되어 재생됩니다.</div>
-          <div id="bgm-listener-status" class="p-2 rounded-lg bg-black/40 text-[11px] text-emerald-300 font-bold">현재 재생 중인 음악을 수신 대기하고 있습니다.</div>
+          <div class="text-[11px] text-indigo-200">관리자/인도자가 방 전체에 틀어놓은 유튜브 기도음악 및 은혜 패드 반주가 모든 성도에게 동일하게 동기화되어 재생됩니다.
+          </div>
+          <div id="bgm-listener-status" class="p-2 rounded-lg bg-black/40 text-[11px] text-emerald-300 font-bold">현재 재생
+            중인 음악을 수신 대기하고 있습니다.</div>
         </div>
 
         <!-- 관리자 및 인도자 전용 유튜브 음악 등록/송출 컨트롤 -->
@@ -1415,14 +1451,17 @@
           <div class="p-3 rounded-xl bg-slate-900 space-y-2 border border-slate-700">
             <div class="text-xs font-bold text-rose-300 flex items-center justify-between">
               <span>1. 🔗 유튜브 기도음악 / 찬양 연주 링크</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">방 전체 동기화</span>
+              <span
+                class="px-1.5 py-0.5 rounded text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">방
+                전체 동기화</span>
             </div>
             <p class="text-[10px] text-slate-400 m-0">관리자가 유튜브를 재생하면 모든 접속 성도에게 동일한 음악이 실시간으로 동시 재생됩니다.</p>
             <div class="flex gap-2">
               <input id="bgm-yt-input" type="text" value="https://www.youtube.com/watch?v=jfKfPfyJRdk"
                 class="flex-1 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white outline-none" />
               <button id="btn-start-yt-bgm"
-                class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">방 전체 재생</button>
+                class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">방 전체
+                재생</button>
             </div>
           </div>
           <div class="p-3 rounded-xl bg-slate-900 space-y-2 border border-slate-700">
@@ -1466,11 +1505,13 @@
               class="relative rounded-2xl overflow-hidden border-2 border-amber-400/40 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 h-64 sm:h-72 shadow-inner">
               <canvas id="avatar-preview-canvas"
                 class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
-              <div id="vrm-loading-badge" class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-10 pointer-events-none">
+              <div id="vrm-loading-badge"
+                class="hidden absolute inset-0 bg-slate-950/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-10 pointer-events-none">
                 <div class="w-7 h-7 rounded-full border-2 border-amber-400 border-t-transparent animate-spin"></div>
                 <span class="text-xs font-extrabold text-amber-300">✨ 순정만화 3D 캐릭터 불러오는 중...</span>
               </div>
-              <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-20">
+              <div
+                class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-20">
                 <span
                   class="px-2 py-0.5 rounded-full bg-black/60 text-amber-300 text-[10px] font-extrabold border border-amber-400/30">🔄
                   좌우 드래그 회전</span>
@@ -1501,16 +1542,19 @@
               <div class="p-2.5 rounded-xl bg-slate-800/90 border border-slate-700 space-y-1.5">
                 <div class="flex items-center justify-between">
                   <span class="text-[11px] font-extrabold text-amber-300">👤 캐릭터 성별 선택 (남 / 여)</span>
-                  <label class="px-2 py-0.5 rounded-lg bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/50 text-[10px] font-extrabold text-indigo-200 cursor-pointer">
+                  <label
+                    class="px-2 py-0.5 rounded-lg bg-indigo-500/30 hover:bg-indigo-500/50 border border-indigo-400/50 text-[10px] font-extrabold text-indigo-200 cursor-pointer">
                     📂 내 .vrm 열기
                     <input id="custom-vrm-input" type="file" accept=".vrm" class="hidden" />
                   </label>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-avkey="vrmModel" data-avval="fumiriya"
-                    class="av-opt-btn py-2.5 px-3 rounded-xl border text-xs font-black cursor-pointer">👦 남자 캐릭터</button>
+                    class="av-opt-btn py-2.5 px-3 rounded-xl border text-xs font-black cursor-pointer">👦 남자
+                    캐릭터</button>
                   <button type="button" data-avkey="vrmModel" data-avval="sample_a"
-                    class="av-opt-btn py-2.5 px-3 rounded-xl border text-xs font-black cursor-pointer">👧 여자 캐릭터</button>
+                    class="av-opt-btn py-2.5 px-3 rounded-xl border text-xs font-black cursor-pointer">👧 여자
+                    캐릭터</button>
                 </div>
               </div>
 
@@ -1519,8 +1563,12 @@
 
               <!-- 2대 카테고리 심플 탭 -->
               <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-slate-700">
-                <button type="button" data-avtab="body" class="av-studio-tab py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">1. 비율 · 톤</button>
-                <button type="button" data-avtab="fashion" class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">2. 악세사리</button>
+                <button type="button" data-avtab="body"
+                  class="av-studio-tab py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">1.
+                  비율 · 톤</button>
+                <button type="button" data-avtab="fashion"
+                  class="av-studio-tab py-1.5 rounded-lg text-slate-300 hover:bg-slate-800 text-xs font-bold cursor-pointer">2.
+                  악세사리</button>
               </div>
 
               <!-- 탭 1: 체형 비율 · 톤 -->
@@ -1529,16 +1577,26 @@
                 <div>
                   <div class="text-[11px] font-extrabold text-amber-200 mb-1.5">🎨 전체 톤</div>
                   <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-avkey="skinTone" data-avval="porcelain" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 원본 톤</button>
-                    <button type="button" data-avkey="skinTone" data-avval="warm" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🌸 화사 웜톤</button>
-                    <button type="button" data-avkey="skinTone" data-avval="tan" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">☀️ 건강 태닝</button>
+                    <button type="button" data-avkey="skinTone" data-avval="porcelain"
+                      class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 원본
+                      톤</button>
+                    <button type="button" data-avkey="skinTone" data-avval="warm"
+                      class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🌸 화사
+                      웜톤</button>
+                    <button type="button" data-avkey="skinTone" data-avval="tan"
+                      class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">☀️ 건강
+                      태닝</button>
                   </div>
                 </div>
                 <div>
                   <div class="text-[11px] font-extrabold text-slate-200 mb-1.5">📏 체형 비율</div>
                   <div class="grid grid-cols-2 gap-2">
-                    <button type="button" data-avkey="bodyStyle" data-avval="model" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 기본 비율</button>
-                    <button type="button" data-avkey="bodyStyle" data-avval="cute" class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🧸 아담 SD 비율</button>
+                    <button type="button" data-avkey="bodyStyle" data-avval="model"
+                      class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 기본
+                      비율</button>
+                    <button type="button" data-avkey="bodyStyle" data-avval="cute"
+                      class="av-opt-btn py-2 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🧸 아담 SD
+                      비율</button>
                   </div>
                 </div>
               </div>
@@ -1548,11 +1606,21 @@
                 class="hidden av-studio-pane p-3 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
                 <div class="text-[11px] font-extrabold text-amber-200">👓 안경 · 십자가 목걸이 · 이어커프</div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <button type="button" data-avkey="accessory" data-avval="none" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🚫 없음 (기본)</button>
-                  <button type="button" data-avkey="accessory" data-avval="wire_glasses" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">👓 금테 안경</button>
-                  <button type="button" data-avkey="accessory" data-avval="horn_glasses" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🕶️ 뿔테 안경</button>
-                  <button type="button" data-avkey="accessory" data-avval="necklace" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✝️ 십자가 목걸이</button>
-                  <button type="button" data-avkey="accessory" data-avval="earcuff" class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 실버 이어커프</button>
+                  <button type="button" data-avkey="accessory" data-avval="none"
+                    class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🚫 없음
+                    (기본)</button>
+                  <button type="button" data-avkey="accessory" data-avval="wire_glasses"
+                    class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">👓 금테
+                    안경</button>
+                  <button type="button" data-avkey="accessory" data-avval="horn_glasses"
+                    class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">🕶️ 뿔테
+                    안경</button>
+                  <button type="button" data-avkey="accessory" data-avval="necklace"
+                    class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✝️ 십자가
+                    목걸이</button>
+                  <button type="button" data-avkey="accessory" data-avval="earcuff"
+                    class="av-opt-btn py-2.5 px-2 rounded-xl border text-xs font-extrabold cursor-pointer">✨ 실버
+                    이어커프</button>
                 </div>
               </div>
             </div>
@@ -1582,12 +1650,14 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="text-2xl shrink-0">🏛️</span>
             <div class="min-w-0">
-              <div id="art-modal-title" class="text-sm sm:text-base font-black text-amber-300 truncate">갤러리 온라인 전시관</div>
+              <div id="art-modal-title" class="text-sm sm:text-base font-black text-amber-300 truncate">갤러리 온라인 전시관
+              </div>
               <div id="art-modal-bible" class="text-[11px] text-emerald-400 font-bold truncate"></div>
             </div>
           </div>
           <button data-close="art-modal"
-            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer shrink-0 transition">닫기 ✕</button>
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer shrink-0 transition">닫기
+            ✕</button>
         </div>
 
         <!-- 전시관 윙 전환 탭 (성화 / 성조각 / 성도추억) -->
@@ -1607,16 +1677,19 @@
         </div>
 
         <!-- 작품 이미지 뷰어 영역 (좌우 탐색 화살표 포함) -->
-        <div class="relative w-full bg-black/70 rounded-xl overflow-hidden border border-amber-500/25 flex items-center justify-center min-h-[190px] sm:min-h-[240px] max-h-[300px] shrink-0 group">
+        <div
+          class="relative w-full bg-black/70 rounded-xl overflow-hidden border border-amber-500/25 flex items-center justify-center min-h-[190px] sm:min-h-[240px] max-h-[300px] shrink-0 group">
           <button id="btn-art-prev" type="button" aria-label="이전 작품"
             class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/65 hover:bg-amber-500 hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-sm font-black cursor-pointer z-10 transition">
             ◀
           </button>
-          <img id="art-modal-img" src="" alt="전시 작품" class="max-h-[290px] w-auto max-w-full object-contain mx-auto transition-opacity duration-300" />
+          <img id="art-modal-img" src="" alt="전시 작품"
+            class="max-h-[290px] w-auto max-w-full object-contain mx-auto transition-opacity duration-300" />
           <div id="art-modal-empty-state" class="hidden p-6 text-center space-y-2">
             <div class="text-3xl">🖼️</div>
             <div class="text-xs sm:text-sm font-bold text-amber-200">아직 등록된 추억나눔 사진이 없습니다</div>
-            <div class="text-[11px] text-slate-400 leading-relaxed">소미큐티 앱의 [추억나눔(갤러리)]에 은혜로운 사진을 올리시면 이곳 갤러리 벽면과 도록에 자동으로 전시됩니다.</div>
+            <div class="text-[11px] text-slate-400 leading-relaxed">소미큐티 앱의 [추억나눔(갤러리)]에 은혜로운 사진을 올리시면 이곳 갤러리 벽면과 도록에
+              자동으로 전시됩니다.</div>
           </div>
           <button id="btn-art-next" type="button" aria-label="다음 작품"
             class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/65 hover:bg-amber-500 hover:text-slate-950 text-white border border-white/20 flex items-center justify-center text-sm font-black cursor-pointer z-10 transition">
@@ -1630,15 +1703,19 @@
             <span>🖼️ 전시 도록 목록 (클릭하여 감상)</span>
             <span id="art-gallery-index-badge" class="text-[10px] text-amber-400 font-extrabold">1 / 6</span>
           </div>
-          <div id="art-thumbnails-container" class="flex gap-1.5 p-1.5 rounded-xl bg-slate-900/90 border border-white/10 overflow-x-auto">
+          <div id="art-thumbnails-container"
+            class="flex gap-1.5 p-1.5 rounded-xl bg-slate-900/90 border border-white/10 overflow-x-auto">
             <!-- chapel-app.js에서 동적 렌더링 -->
           </div>
         </div>
 
         <!-- 작품 설명 및 묵상 텍스트 -->
         <div class="flex-1 min-h-[84px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-          <div id="art-modal-desc" class="text-xs sm:text-sm leading-relaxed text-slate-200 break-keep font-normal"></div>
-          <div id="art-modal-meditation" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] sm:text-xs text-amber-200 leading-normal break-keep"></div>
+          <div id="art-modal-desc" class="text-xs sm:text-sm leading-relaxed text-slate-200 break-keep font-normal">
+          </div>
+          <div id="art-modal-meditation"
+            class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] sm:text-xs text-amber-200 leading-normal break-keep">
+          </div>
         </div>
 
         <button data-close="art-modal"
@@ -1656,19 +1733,22 @@
         <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
           <span class="text-sm font-extrabold text-emerald-300">📱 성도 초대 & 스마트폰 접속 QR</span>
           <button data-close="share-modal"
-            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs cursor-pointer">닫기 ✕</button>
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs cursor-pointer">닫기
+            ✕</button>
         </div>
         <div class="bg-white rounded-2xl p-4 inline-block mx-auto shadow-inner">
           <div id="share-qr-container" class="flex items-center justify-center min-w-[192px] min-h-[192px]">
             <img id="share-qr-img" alt="QR" class="w-48 h-48 object-contain" />
           </div>
         </div>
-        <p class="text-xs text-slate-300 leading-relaxed m-0">스마트폰 기본 카메라로 위 QR 코드를 비추면 앱 설치 없이 즉시 3D 온라인 캠퍼스로 접속합니다.</p>
+        <p class="text-xs text-slate-300 leading-relaxed m-0">스마트폰 기본 카메라로 위 QR 코드를 비추면 앱 설치 없이 즉시 3D 온라인 캠퍼스로 접속합니다.
+        </p>
         <div class="flex gap-1.5 pt-1">
           <input id="share-url-input" type="text" readonly
             class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-emerald-300 font-bold outline-none select-all" />
           <button id="btn-copy-share"
-            class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shadow transition">주소 복사</button>
+            class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shadow transition">주소
+            복사</button>
         </div>
       </div>
     </div>
@@ -1718,9 +1798,11 @@
         </div>
 
         <!-- 📱 스마트폰 QR 접속 & 친구 초대 배너 -->
-        <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-slate-800 to-slate-900 border border-emerald-400/40 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+        <div
+          class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/80 via-slate-800 to-slate-900 border border-emerald-400/40 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-emerald-400/20 border border-emerald-400/50 flex items-center justify-center text-xl shrink-0">
+            <div
+              class="w-10 h-10 rounded-xl bg-emerald-400/20 border border-emerald-400/50 flex items-center justify-center text-xl shrink-0">
               📱
             </div>
             <div>
@@ -1728,7 +1810,8 @@
               <div class="text-[11px] text-slate-300 mt-0.5">QR 코드를 스캔하거나 링크를 복사하여 함께 예배하고 교제할 성도들을 초대하세요.</div>
             </div>
           </div>
-          <button id="btn-hub-open-qr" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shadow flex items-center justify-center gap-1.5 shrink-0 transition">
+          <button id="btn-hub-open-qr"
+            class="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer shadow flex items-center justify-center gap-1.5 shrink-0 transition">
             <span>📷 접속 QR 코드 열기</span>
           </button>
         </div>
@@ -1815,7 +1898,7 @@
       var m = document.getElementById('ios-webgl-recovery-msg');
       if (m && msg) m.textContent = msg;
       if (el) el.classList.remove('hidden');
-    };
+  };
   </script>
   <script type="module">
     try {
@@ -1841,16 +1924,16 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=33');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=33');
-      await loadScriptSequential('/chapel-engine.js?v=33');
-      await loadScriptSequential('/chapel-app.js?v=33');
+      await loadScriptSequential('/chapel-pbr.js?v=34');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=34');
+      await loadScriptSequential('/chapel-engine.js?v=34');
+      await loadScriptSequential('/chapel-app.js?v=34');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {
         window.__showChapelFatalError('3D 예배당을 불러오는 중 오류가 발생했습니다. Safari 브라우저에서 새로고침해 주세요. (' + (bootErr && bootErr.message ? bootErr.message : 'Network/WebGL') + ')');
       }
-    }
+  }
   </script>
 </body>
 
