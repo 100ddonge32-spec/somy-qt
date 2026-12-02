@@ -285,7 +285,16 @@ async function saveStateToDb(state: ChapelWorldState, rawChurchId?: string | nul
             throw new Error(updErr.message);
         }
     } else {
-        const { error: insErr } = await supabaseAdmin.from('church_settings').insert(payload);
+        const { data: maxRow } = await supabaseAdmin
+            .from('church_settings')
+            .select('id')
+            .order('id', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+        const nextId = Math.max(100, Number(maxRow?.id || 100)) + 1;
+        const { error: insErr } = await supabaseAdmin
+            .from('church_settings')
+            .insert({ ...payload, id: nextId });
         if (insErr) {
             console.error('[ChapelWorld API] Insert failed:', insErr.message);
             throw new Error(insErr.message);

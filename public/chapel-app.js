@@ -3613,36 +3613,43 @@
   });
 
   document.getElementById('btn-submit-yestongdok').addEventListener('click', async () => {
-    const planName = document.getElementById('yes-plan-input').value.trim() || '성경통독';
-    const rangeLabel = document.getElementById('yes-range-input').value.trim() || `${currentBibleBook} ${currentBibleChap}${unitWord(currentBibleBook)}`;
-    const chaptersCount = Math.max(1, Number(document.getElementById('yes-count-input').value) || 1);
-    let comment = document.getElementById('yes-comment-input').value.trim() || '예스통독!';
-    if (!comment.includes('예스통독')) comment = `예스통독! ${comment}`;
+    const btn = document.getElementById('btn-submit-yestongdok');
+    if (btn && btn.disabled) return;
+    if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+    try {
+      const planName = document.getElementById('yes-plan-input').value.trim() || '성경통독';
+      const rangeLabel = document.getElementById('yes-range-input').value.trim() || `${currentBibleBook} ${currentBibleChap}${unitWord(currentBibleBook)}`;
+      const chaptersCount = Math.max(1, Number(document.getElementById('yes-count-input').value) || 1);
+      let comment = document.getElementById('yes-comment-input').value.trim() || '예스통독!';
+      if (!comment.includes('예스통독')) comment = `예스통독! ${comment}`;
 
-    const res = await postChapelApi('add_bible_log', {
-      reader: myName,
-      planName,
-      rangeLabel,
-      chaptersCount,
-      comment
-    });
-
-    if (res && res.success && res.state) {
-      worldState = res.state;
-      if (activePortionQueue.length > 0) {
-        biblePlanDay++;
-        try { localStorage.setItem('somy_bible_plan_day', String(biblePlanDay)); } catch {}
-      }
-      renderBibleBoard();
-      broadcastEvent('bible_log_sync', {
-        bibleLogs: worldState.bibleLogs,
+      const res = await postChapelApi('add_bible_log', {
         reader: myName,
-        rangeLabel
+        planName,
+        rangeLabel,
+        chaptersCount,
+        comment
       });
-      sendChatMessage(`🙌 [예스통독 · ${rangeLabel}] ${comment}`);
-      toast(`🙌 '${rangeLabel}' 예스통독 인증이 게시판에 기록되었습니다!`);
-    } else {
-      toast('⚠️ 서버 저장에 실패했습니다. 네트워크 상태를 확인 후 다시 시도해 주세요.');
+
+      if (res && res.success && res.state) {
+        worldState = res.state;
+        if (activePortionQueue.length > 0) {
+          biblePlanDay++;
+          try { localStorage.setItem('somy_bible_plan_day', String(biblePlanDay)); } catch {}
+        }
+        renderBibleBoard();
+        broadcastEvent('bible_log_sync', {
+          bibleLogs: worldState.bibleLogs,
+          reader: myName,
+          rangeLabel
+        });
+        sendChatMessage(`🙌 [예스통독 · ${rangeLabel}] ${comment}`);
+        toast(`🙌 '${rangeLabel}' 예스통독 인증이 게시판에 기록되었습니다!`);
+      } else {
+        toast(`⚠️ 예스통독 저장 실패: ${(res && res.error) || '잠시 후 다시 시도해 주세요'}`);
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
     }
   });
 

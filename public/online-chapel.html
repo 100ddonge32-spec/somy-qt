@@ -457,13 +457,15 @@
 
     <!-- 기도음악 재생 중 미니 바 -->
     <div id="bgm-mini-bar"
-      class="hidden absolute top-16 right-3 sm:right-4 bg-indigo-950/90 backdrop-blur-md border border-indigo-400/40 rounded-2xl p-2 flex items-center gap-2 z-20 max-w-[92vw]">
-      <span id="bgm-mini-label" class="text-[11px] font-extrabold text-indigo-200 truncate max-w-[140px]">🎵 기도음악</span>
-      <div id="bgm-yt-wrap" class="hidden w-36 h-9 rounded overflow-hidden border border-indigo-400/30 bg-black">
-        <iframe id="bgmYtIframe" class="w-full h-full border-0" allow="autoplay; encrypted-media"></iframe>
+      class="hidden absolute top-16 right-3 sm:right-4 bg-indigo-950/95 backdrop-blur-md border border-indigo-400/50 rounded-2xl p-2 flex flex-col items-end gap-1.5 z-20 max-w-[92vw] shadow-2xl">
+      <div class="flex items-center gap-2 w-full justify-between">
+        <span id="bgm-mini-label" class="text-[11px] font-extrabold text-indigo-200 truncate max-w-[165px]">🎵 기도음악</span>
+        <button id="btn-stop-bgm-mini"
+          class="px-2 py-0.5 rounded-lg bg-rose-500/50 hover:bg-rose-500/70 text-white text-[11px] font-bold cursor-pointer">⏹️ 끄기</button>
       </div>
-      <button id="btn-stop-bgm-mini"
-        class="px-2 py-1 rounded-lg bg-rose-500/40 text-white text-[11px] font-bold cursor-pointer">⏹️</button>
+      <div id="bgm-yt-wrap" class="hidden w-[220px] h-[124px] rounded-xl overflow-hidden border border-indigo-400/40 bg-black">
+        <iframe id="bgmYtIframe" class="w-full h-full border-0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      </div>
     </div>
 
     <!-- 실시간 공유 PPT(웹 링크) / 유튜브 / PC화면 공유 플로팅 뷰어 -->
@@ -1839,10 +1841,10 @@
       });
 
       await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=32');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=32');
-      await loadScriptSequential('/chapel-engine.js?v=32');
-      await loadScriptSequential('/chapel-app.js?v=32');
+      await loadScriptSequential('/chapel-pbr.js?v=33');
+      await loadScriptSequential('/chapel-pixar-avatar.js?v=33');
+      await loadScriptSequential('/chapel-engine.js?v=33');
+      await loadScriptSequential('/chapel-app.js?v=33');
     } catch (bootErr) {
       console.error('[Chapel Bootstrap Error]', bootErr);
       if (window.__showChapelFatalError) {
