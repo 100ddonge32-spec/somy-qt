@@ -9,7 +9,7 @@ import { getDailyPsalm, getRandomPsalm } from '@/lib/psalm-verses';
 import * as XLSX from 'xlsx';
 import FamilyTree from "@/components/FamilyTree";
 
-type View = "home" | "chat" | "qt" | "community" | "thanksgiving" | "counseling" | "qtManage" | "stats" | "statsManage" | "history" | "admin" | "ccm" | "sermon" | "sermonManage" | "guide" | "adminGuide" | "brandGuide" | "profile" | "memberSearch" | "book" | "pastorColumn" | "gallery" | "churchSettings" | "memberManage" | "pastoralInsightsManage" | "galleryManage" | "adminManage" | "dataReset" | "masterManage" | "onlineChapel";
+type View = "home" | "chat" | "qt" | "community" | "thanksgiving" | "counseling" | "qtManage" | "stats" | "statsManage" | "history" | "admin" | "ccm" | "sermon" | "sermonManage" | "guide" | "adminGuide" | "brandGuide" | "profile" | "memberSearch" | "book" | "pastorColumn" | "gallery" | "churchSettings" | "memberManage" | "pastoralInsightsManage" | "galleryManage" | "adminManage" | "dataReset" | "masterManage" | "onlineChapel" | "churchSchool";
 
 const SOMY_IMG = "/somy.png";
 const CHURCH_LOGO = process.env.NEXT_PUBLIC_CHURCH_LOGO_URL || "https://lfjrfyylsxhvwosdpujv.supabase.co/storage/v1/object/public/church-assets/jesus-in-logo.png";
@@ -410,6 +410,7 @@ export default function App() {
     const [isSubmittingThanksgiving, setIsSubmittingThanksgiving] = useState(false); // ✅ 감사일기 이중 제출 방지
     const [showScrollTop, setShowScrollTop] = useState(false);
     const [view, setView] = useState<View>("home");
+    const [churchSchoolAdminMode, setChurchSchoolAdminMode] = useState(false);
     const [memberList, setMemberList] = useState<any[]>([]); // ✅ 성도 목록
     const [statsTab, setStatsTab] = useState<"activity" | "demographics">("activity"); // ✅ 관리자 통계 탭
     const [showAllRankings, setShowAllRankings] = useState(false); // ✅ 출석/완주 랭킹 더보기 여부
@@ -2986,6 +2987,117 @@ export default function App() {
                 </div>
             );
         }
+        if (view === "churchSchool") {
+            const schoolBaseUrl = "https://haetsal-school.vercel.app";
+            const schoolUrl = isAdmin && churchSchoolAdminMode ? `${schoolBaseUrl}/` : `${schoolBaseUrl}/?mode=play`;
+
+            return (
+                <div style={{
+                    position: "fixed",
+                    inset: 0,
+                    width: "100vw",
+                    height: "100dvh",
+                    zIndex: 9999,
+                    background: "#FFFBEB",
+                    display: "flex",
+                    flexDirection: "column",
+                    overflow: "hidden"
+                }}>
+                    <div style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "8px",
+                        padding: "max(8px, env(safe-area-inset-top)) 12px 8px 12px",
+                        background: "linear-gradient(90deg, #FEF3C7 0%, #FFFBEB 50%, #E0F2FE 100%)",
+                        borderBottom: "1px solid #FDE68A",
+                        flexShrink: 0,
+                        zIndex: 10
+                    }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+                            <button
+                                onClick={() => setView("home")}
+                                style={{
+                                    padding: "6px 10px",
+                                    borderRadius: "10px",
+                                    border: "1px solid #FCD34D",
+                                    background: "white",
+                                    color: "#92400E",
+                                    fontWeight: 800,
+                                    fontSize: "13px",
+                                    cursor: "pointer",
+                                    whiteSpace: "nowrap"
+                                }}
+                            >
+                                ← 홈
+                            </button>
+                            <span style={{
+                                fontWeight: 900,
+                                fontSize: "14px",
+                                color: "#78350F",
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis"
+                            }}>
+                                ☀️ 햇살 교회학교
+                            </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
+                            {isAdmin && (
+                                <button
+                                    onClick={() => setChurchSchoolAdminMode(prev => !prev)}
+                                    style={{
+                                        padding: "6px 10px",
+                                        borderRadius: "10px",
+                                        border: "1px solid #93C5FD",
+                                        background: churchSchoolAdminMode ? "#2563EB" : "white",
+                                        color: churchSchoolAdminMode ? "white" : "#1D4ED8",
+                                        fontWeight: 800,
+                                        fontSize: "12px",
+                                        cursor: "pointer",
+                                        whiteSpace: "nowrap"
+                                    }}
+                                >
+                                    {churchSchoolAdminMode ? "👶 학생 화면" : "👩‍🏫 교사 관리"}
+                                </button>
+                            )}
+                            <a
+                                href={schoolUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                    padding: "6px 10px",
+                                    borderRadius: "10px",
+                                    border: "1px solid #F59E0B",
+                                    background: "#F59E0B",
+                                    color: "white",
+                                    fontWeight: 800,
+                                    fontSize: "12px",
+                                    textDecoration: "none",
+                                    whiteSpace: "nowrap"
+                                }}
+                            >
+                                ↗ 새 창으로 크게 열기
+                            </a>
+                        </div>
+                    </div>
+                    <iframe
+                        key={schoolUrl}
+                        src={schoolUrl}
+                        title="햇살 교회학교 [예수인교회]"
+                        allow="camera; microphone; fullscreen; autoplay; accelerometer; gyroscope"
+                        allowFullScreen
+                        style={{
+                            flex: 1,
+                            width: "100%",
+                            height: "100%",
+                            border: "none",
+                            display: "block"
+                        }}
+                    />
+                </div>
+            );
+        }
         if (view === "book") {
             return <BookView book={churchSettings} onBack={handleBack} />;
         }
@@ -3795,6 +3907,28 @@ export default function App() {
                                         </div>
                                         <span style={{ fontSize: '11px', fontWeight: 800, color: '#B45309', background: 'rgba(255,255,255,0.85)', padding: '4px 9px', borderRadius: '999px', border: '1px solid #FDE68A', whiteSpace: 'nowrap' }}>
                                             3D 예배·통독·큐티·사랑방 ➔
+                                        </span>
+                                    </button>
+
+                                    {/* 햇살 교회학교 */}
+                                    <button onClick={() => setView('churchSchool')} className="main-action-button" style={{
+                                        width: '100%',
+                                        padding: "16px 14px",
+                                        background: "linear-gradient(145deg, #fffef5 0%, #fef9c3 55%, #e0f2fe 100%)", color: "#0369A1",
+                                        fontWeight: 800, fontSize: "15px", borderRadius: "18px",
+                                        border: "1.5px solid #FDE047", cursor: "pointer",
+                                        boxShadow: "0 4px 12px rgba(14, 165, 233, 0.12)",
+                                        display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '10px',
+                                        transition: "all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+                                        justifyContent: 'space-between',
+                                        gridColumn: fontScale > 1.2 ? 'auto' : 'span 2'
+                                    }} onMouseOver={e => e.currentTarget.style.transform = "translateY(-2px)"} onMouseOut={e => e.currentTarget.style.transform = "translateY(0)"}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <div style={{ width: '34px', height: '34px', background: 'white', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '19px', border: '1px solid #FDE047', boxShadow: '0 2px 5px rgba(234,179,8,0.18)', flexShrink: 0 }}>☀️</div>
+                                            <span style={{ wordBreak: 'keep-all', textAlign: 'left', lineHeight: 1.2, fontWeight: 900, color: '#92400E' }}>햇살 교회학교</span>
+                                        </div>
+                                        <span style={{ fontSize: '11px', fontWeight: 800, color: '#0369A1', background: 'rgba(255,255,255,0.9)', padding: '4px 9px', borderRadius: '999px', border: '1px solid #BAE6FD', whiteSpace: 'nowrap' }}>
+                                            출석·달란트·3D 성경게임 ➔
                                         </span>
                                     </button>
 
