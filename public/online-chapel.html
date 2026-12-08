@@ -297,7 +297,7 @@
             style="width: 100%; padding: 12px; border-radius: 14px; border: none; background: #fbbf24; color: #0f172a; font-weight: 800; font-size: 14px; cursor: pointer;">
             🔄 3D 예배당 다시 열기
           </button>
-          <button type="button" onclick="if (window.parent && window.parent !== window) { window.parent.postMessage({ type: 'SOMY_CHAPEL_CLOSE' }, '*'); } else { window.location.href = '/'; }"
+          <button type="button" onclick="if (window.parent && window.parent !== window) { window.parent.postMessage({ type: 'SOMY_CHAPEL_CLOSE' }, '*'); } else { var ret = new URLSearchParams(window.location.search).get('return_url'); window.location.href = (ret && ret.indexOf(window.location.origin) === 0) ? ret : '/'; }"
             style="width: 100%; padding: 10px; border-radius: 14px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-weight: 700; font-size: 12px; cursor: pointer;">
             🏠 소미 홈으로 돌아가기
           </button>
@@ -1958,6 +1958,9 @@
       window.__chapelReady = true;
       var s = document.getElementById('ios-loading-splash');
       if (s) s.classList.add('hidden');
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'SOMY_CHAPEL_READY' }, '*'); } catch (e) {}
+      }
     };
     window.__showChapelFatalError = function (msg) {
       var s = document.getElementById('ios-loading-splash');
@@ -2027,10 +2030,10 @@
         });
 
         await loadScriptSequential('/qrcode.min.js');
-        await loadScriptSequential('/chapel-pbr.js?v=35');
-        await loadScriptSequential('/chapel-pixar-avatar.js?v=35');
-        await loadScriptSequential('/chapel-engine.js?v=35');
-        await loadScriptSequential('/chapel-app.js?v=35');
+        await loadScriptSequential('/chapel-pbr.js?v=36');
+        await loadScriptSequential('/chapel-pixar-avatar.js?v=36');
+        await loadScriptSequential('/chapel-engine.js?v=36');
+        await loadScriptSequential('/chapel-app.js?v=36');
       } catch (bootErr) {
         console.error('[Chapel Bootstrap Error]', bootErr);
         if (window.__showChapelFatalError) {

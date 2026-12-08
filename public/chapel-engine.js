@@ -1112,7 +1112,9 @@
       });
 
       this.pbr = new window.ArchitecturalPBR(this.renderer);
-      this.scene.environment = this.pbr.envMap;
+      if (!this.isMobile || (this.renderer.capabilities && this.renderer.capabilities.isWebGL2)) {
+        this.scene.environment = this.pbr.envMap;
+      }
 
       this.roomGroup = new THREE.Group();
       this.avatarGroup = new THREE.Group();
@@ -3433,6 +3435,9 @@
       let firstRenderDone = false;
       const loop = () => {
         try {
+          if (this.canvas && (this.canvas.width === 0 || this.canvas.height === 0)) {
+            this.resize();
+          }
           const dt = Math.min(0.05, this.clock.getDelta());
           const elapsed = this.clock.elapsedTime;
           this._update(dt, elapsed);

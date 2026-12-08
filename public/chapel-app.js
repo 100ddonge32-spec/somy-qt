@@ -5019,7 +5019,9 @@
       if (isEmbeddedInSomy && window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'SOMY_CHAPEL_CLOSE' }, '*');
       } else {
-        window.location.href = '/';
+        const ret = chapelParams.get('return_url');
+        const safeRet = (ret && (ret.startsWith('/') || ret.startsWith(window.location.origin))) ? ret : '/';
+        window.location.href = safeRet;
       }
     });
   }

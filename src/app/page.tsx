@@ -411,6 +411,8 @@ export default function App() {
     const [showScrollTop, setShowScrollTop] = useState(false);
     const [view, setView] = useState<View>("home");
     const [churchSchoolAdminMode, setChurchSchoolAdminMode] = useState(false);
+    const [chapelIframeReady, setChapelIframeReady] = useState(false);
+    const [chapelTimedOut, setChapelTimedOut] = useState(false);
     const [memberList, setMemberList] = useState<any[]>([]); // ✅ 성도 목록
     const [statsTab, setStatsTab] = useState<"activity" | "demographics">("activity"); // ✅ 관리자 통계 탭
     const [showAllRankings, setShowAllRankings] = useState(false); // ✅ 출석/완주 랭킹 더보기 여부
@@ -2923,6 +2925,9 @@ export default function App() {
                 setView("home");
                 handleLoadCommunity(true);
                 if (user?.id) fetchHistory(user.id);
+            } else if (msg.type === "SOMY_CHAPEL_READY") {
+                setChapelIframeReady(true);
+                setChapelTimedOut(false);
             } else if (msg.type === "SOMY_CHAPEL_QT_SHARED") {
                 if (msg.post && msg.post.id) {
                     setCommunityPosts((prev: any) => {
@@ -2940,40 +2945,76 @@ export default function App() {
         return () => window.removeEventListener("message", onChapelMessage);
     }, [user?.id, handleLoadCommunity]);
 
+    const getOnlineChapelUrl = (embedded: boolean) => {
+        const effectiveChurchId = churchId || "jesus-in";
+        const effectiveChurchName = churchSettings?.church_name || CHURCH_NAME || "예수인교회";
+        const effectiveUserName =
+            profileName ||
+            user?.user_metadata?.full_name ||
+            user?.user_metadata?.name ||
+            (user?.email ? user.email.split("@")[0] : "") ||
+            "";
+        const effectiveAvatarUrl = profileAvatar || user?.user_metadata?.avatar_url || "";
+        const returnUrl = typeof window !== "undefined" ? window.location.href : "/";
+        const qs = new URLSearchParams({
+            embedded: embedded ? "1" : "0",
+            v: "36",
+            church_id: effectiveChurchId,
+            church_name: effectiveChurchName,
+            user_id: user?.id || "",
+            user_name: effectiveUserName,
+            avatar_url: effectiveAvatarUrl,
+            is_admin: isAdmin ? "1" : "0",
+            return_url: returnUrl,
+        });
+        return `/online-chapel.html?${qs.toString()}`;
+    };
+
+    const handleEnterOnlineChapel = () => {
+        if (typeof navigator !== "undefined") {
+            const ua = navigator.userAgent || "";
+            const isIOSDevice = /iPhone|iPad|iPod/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+            if (isIOSDevice) {
+                // 아이폰/아이패드 Safari · 홈화면 PWA에서는 iframe WebGL 메모리/사이징 블랙스크린을 원천 회피하기 위해 직접 진입
+                window.location.href = getOnlineChapelUrl(false);
+                return;
+            }
+        }
+        setChapelIframeReady(false);
+        setChapelTimedOut(false);
+        setView("onlineChapel");
+    };
+
+    useEffect(() => {
+        if (view !== "onlineChapel") return;
+        setChapelIframeReady(false);
+        setChapelTimedOut(false);
+        const timer = window.setTimeout(() => {
+            setChapelTimedOut(true);
+        }, 4000);
+        return () => window.clearTimeout(timer);
+    }, [view]);
+
     const renderContent = () => {
         if (view === "onlineChapel") {
-            const effectiveChurchId = churchId || "jesus-in";
-            const effectiveChurchName = churchSettings?.church_name || CHURCH_NAME || "예수인교회";
-            const effectiveUserName =
-                profileName ||
-                user?.user_metadata?.full_name ||
-                user?.user_metadata?.name ||
-                (user?.email ? user.email.split("@")[0] : "") ||
-                "";
-            const effectiveAvatarUrl = profileAvatar || user?.user_metadata?.avatar_url || "";
-            const qs = new URLSearchParams({
-                embedded: "1",
-                v: "35",
-                church_id: effectiveChurchId,
-                church_name: effectiveChurchName,
-                user_id: user?.id || "",
-                user_name: effectiveUserName,
-                avatar_url: effectiveAvatarUrl,
-                is_admin: isAdmin ? "1" : "0",
-            });
+            const iframeSrc = getOnlineChapelUrl(true);
+            const directSrc = getOnlineChapelUrl(false);
 
             return (
                 <div style={{
                     position: "fixed",
-                    inset: 0,
-                    width: "100vw",
-                    height: "100dvh",
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    width: "100%",
+                    height: "100%",
                     zIndex: 9999,
                     background: "#0B0F19",
                     overflow: "hidden"
                 }}>
                     <iframe
-                        src={`/online-chapel.html?${qs.toString()}`}
+                        src={iframeSrc}
                         title="온라인예배당"
                         allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write"
                         allowFullScreen
@@ -2984,6 +3025,124 @@ export default function App() {
                             display: "block"
                         }}
                     />
+                    {!chapelIframeReady && (
+                        <div style={{
+                            position: "fixed",
+                            top: "max(10px, env(safe-area-inset-top))",
+                            left: "10px",
+                            right: "10px",
+                            zIndex: 10001,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                            pointerEvents: "none"
+                        }}>
+                            <button
+                                type="button"
+                                onClick={() => setView("home")}
+                                style={{
+                                    pointerEvents: "auto",
+                                    padding: "7px 12px",
+                                    borderRadius: "999px",
+                                    border: "1px solid rgba(251, 191, 36, 0.55)",
+                                    background: "rgba(15, 23, 42, 0.92)",
+                                    color: "#FDE68A",
+                                    fontWeight: 800,
+                                    fontSize: "12px",
+                                    cursor: "pointer"
+                                }}
+                            >
+                                ← 소미홈
+                            </button>
+                            <a
+                                href={directSrc}
+                                style={{
+                                    pointerEvents: "auto",
+                                    padding: "7px 12px",
+                                    borderRadius: "999px",
+                                    border: "1px solid #F59E0B",
+                                    background: "#F59E0B",
+                                    color: "#0F172A",
+                                    fontWeight: 800,
+                                    fontSize: "12px",
+                                    textDecoration: "none"
+                                }}
+                            >
+                                ↗ 전체화면으로 열기
+                            </a>
+                        </div>
+                    )}
+                    {chapelTimedOut && !chapelIframeReady && (
+                        <div style={{
+                            position: "fixed",
+                            top: 0,
+                            right: 0,
+                            bottom: 0,
+                            left: 0,
+                            zIndex: 10000,
+                            background: "rgba(11, 15, 25, 0.94)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            padding: "24px"
+                        }}>
+                            <div style={{
+                                maxWidth: "340px",
+                                width: "100%",
+                                background: "#0F172A",
+                                border: "1px solid rgba(251, 191, 36, 0.5)",
+                                borderRadius: "22px",
+                                padding: "22px",
+                                textAlign: "center",
+                                color: "#F8FAFC"
+                            }}>
+                                <div style={{ fontSize: "34px", marginBottom: "10px" }}>⛪✨</div>
+                                <div style={{ fontSize: "16px", fontWeight: 800, color: "#FDE68A", marginBottom: "8px" }}>
+                                    3D 온라인 예배당 바로 입장
+                                </div>
+                                <p style={{ fontSize: "12px", color: "#CBD5E1", lineHeight: 1.55, margin: "0 0 16px 0" }}>
+                                    기기 환경에서 내장 화면 로딩이 지연되고 있습니다.<br />
+                                    아래 버튼을 누르면 예배당 전체 화면으로 바로 입장합니다.
+                                </p>
+                                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                                    <a
+                                        href={directSrc}
+                                        style={{
+                                            display: "block",
+                                            width: "100%",
+                                            padding: "12px",
+                                            borderRadius: "14px",
+                                            background: "#FBBF24",
+                                            color: "#0F172A",
+                                            fontWeight: 800,
+                                            fontSize: "14px",
+                                            textDecoration: "none"
+                                        }}
+                                    >
+                                        🏛️ 온라인 예배당 바로 열기
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => setView("home")}
+                                        style={{
+                                            width: "100%",
+                                            padding: "10px",
+                                            borderRadius: "14px",
+                                            border: "1px solid #334155",
+                                            background: "#1E293B",
+                                            color: "#E2E8F0",
+                                            fontWeight: 700,
+                                            fontSize: "12px",
+                                            cursor: "pointer"
+                                        }}
+                                    >
+                                        ← 소미 홈으로 돌아가기
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
         }
@@ -3889,7 +4048,7 @@ export default function App() {
                                     </button>
 
                                     {/* 온라인예배당 */}
-                                    <button onClick={() => setView('onlineChapel')} className="main-action-button" style={{
+                                    <button onClick={handleEnterOnlineChapel} className="main-action-button" style={{
                                         width: '100%',
                                         padding: "16px 14px",
                                         background: "linear-gradient(145deg, #fffdf7 0%, #fef3c7 100%)", color: "#92400E",
