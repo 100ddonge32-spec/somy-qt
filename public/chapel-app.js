@@ -5112,5 +5112,10 @@
     updateOnlineCounter();
   }
 
-  boot();
+  boot().catch((err) => {
+    console.error('[Chapel Boot Error]', err);
+    if (window.__showChapelFatalError) {
+      window.__showChapelFatalError('3D 예배당 시작 중 오류가 발생했습니다. Safari에서 다시 열어주세요. (' + (err && err.message ? err.message : 'Boot Error') + ')');
+    }
+  });
 })();

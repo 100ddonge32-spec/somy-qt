@@ -33,7 +33,10 @@
     return v;
   }
 
-  const isMobileClient = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  const isMobileClient = typeof navigator !== 'undefined' && (
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent || ''))
+  );
 
   function makeCanvasTex(sizeW, sizeH, drawFn, repeatX = 1, repeatY = 1, isSrgb = true) {
     // 모바일(iOS Safari/Android)의 경우 캔버스 해상도를 절반으로 줄여 VRAM 소비 75% 절감 및 WebKit 크래시 원천 방지
@@ -2001,24 +2004,27 @@
         night: '#040914'
       };
 
+      const panoW = isMobileClient ? 2048 : 4096;
+      const panoH = isMobileClient ? 512 : 1024;
       const canvas = document.createElement('canvas');
-      canvas.width = 4096;
-      canvas.height = 1024;
+      canvas.width = panoW;
+      canvas.height = panoH;
       const ctx = canvas.getContext('2d');
 
       // 사진 로드 전 0.2초 동안의 자연스러운 대기 그라데이션
-      const initGrad = ctx.createLinearGradient(0, 0, 0, 1024);
+      const initGrad = ctx.createLinearGradient(0, 0, 0, panoH);
       initGrad.addColorStop(0, skyTopFallbacks[theme] || '#94a3b8');
       initGrad.addColorStop(1, bottomFallbacks[theme] || '#1e293b');
       ctx.fillStyle = initGrad;
-      ctx.fillRect(0, 0, 4096, 1024);
+      ctx.fillRect(0, 0, panoW, panoH);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
-      if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+      if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
 
       // toneMapping: false + fog: false 설정으로 실제 사진의 원본 색감·선명도·명암을 왜곡 없이 100% 그대로 출력!
       const mat = new THREE.MeshBasicMaterial({
@@ -2040,37 +2046,38 @@
       img.onload = () => {
         const W = canvas.width;
         const H = canvas.height;
+        const halfW = W / 2;
+        const qW = W / 4;
         ctx.clearRect(0, 0, W, H);
 
         // 정면(중앙 50% = 180도 파노라마 시야)에 원본 고해상도 실사 사진 배치 + 후면 좌우에 미러링 연결하여 360도 이음매 완벽 제거
-        const segW = W / 2; // 2048px
-        // 중앙 메인 사진 (x = 1024 .. 3072 -> 정면 북쪽 -Z 바다·산맥 정중앙 매핑)
-        ctx.drawImage(img, 1024, 0, segW, H);
+        ctx.drawImage(img, qW, 0, halfW, H);
 
-        // 좌측 미러 연장 (x = 0 .. 1024)
+        // 좌측 미러 연장 (x = 0 .. qW)
         ctx.save();
-        ctx.translate(1024, 0);
+        ctx.translate(qW, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(img, 0, 0, img.width * 0.5, img.height, 0, 0, 1024, H);
+        ctx.drawImage(img, 0, 0, img.width * 0.5, img.height, 0, 0, qW, H);
         ctx.restore();
 
-        // 우측 미러 연장 (x = 3072 .. 4096)
+        // 우측 미러 연장 (x = qW + halfW .. W)
         ctx.save();
         ctx.translate(W, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(img, img.width * 0.5, 0, img.width * 0.5, img.height, 0, 0, 1024, H);
+        ctx.drawImage(img, img.width * 0.5, 0, img.width * 0.5, img.height, 0, 0, qW, H);
         ctx.restore();
 
         // 사진 최상단 실제 픽셀 색상을 추출하여 상부 하늘 돔과 경계선 없이 부드럽게 페더링
-        const sample = ctx.getImageData(2048, 8, 1, 1).data;
+        const sample = ctx.getImageData(halfW, 8, 1, 1).data;
         const topCss = `rgb(${sample[0]}, ${sample[1]}, ${sample[2]})`;
         skyCapMat.color.setStyle(topCss);
 
-        const topFade = ctx.createLinearGradient(0, 0, 0, 96);
+        const fadeH = Math.round(H * 0.095);
+        const topFade = ctx.createLinearGradient(0, 0, 0, fadeH);
         topFade.addColorStop(0, topCss);
         topFade.addColorStop(1, `rgba(${sample[0]}, ${sample[1]}, ${sample[2]}, 0)`);
         ctx.fillStyle = topFade;
-        ctx.fillRect(0, 0, W, 96);
+        ctx.fillRect(0, 0, W, fadeH);
 
         tex.needsUpdate = true;
       };

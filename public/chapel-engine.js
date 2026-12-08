@@ -1076,9 +1076,9 @@
       const maxDpr = isMobileDevice ? 1.0 : 2.0;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
 
-      // 모바일에서는 소프트 섀도우 연산 부하를 일반 ShadowMap으로 경량화
-      this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = isMobileDevice ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+      // 모바일(iPhone/iPad)에서는 그림자 맵 연산을 비활성화해 저메모리 iOS Safari GPU 크래시·검은 화면 방지
+      this.renderer.shadowMap.enabled = !isMobileDevice;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.0;
@@ -1681,7 +1681,7 @@
 
       this.mainDirLight = new THREE.DirectionalLight(0xfff2db, 0.78);
       this.mainDirLight.position.set(12, 26, 16);
-      this.mainDirLight.castShadow = true;
+      this.mainDirLight.castShadow = !this.isMobile;
       const shadowRes = this.isMobile ? 512 : 1024;
       this.mainDirLight.shadow.mapSize.width = shadowRes;
       this.mainDirLight.shadow.mapSize.height = shadowRes;
@@ -3430,13 +3430,25 @@
     }
 
     start() {
+      let firstRenderDone = false;
       const loop = () => {
-        const dt = Math.min(0.05, this.clock.getDelta());
-        const elapsed = this.clock.elapsedTime;
-        this._update(dt, elapsed);
-        this.renderer.render(this.scene, this.camera);
-        this._updateHtmlOverlays();
-        requestAnimationFrame(loop);
+        try {
+          const dt = Math.min(0.05, this.clock.getDelta());
+          const elapsed = this.clock.elapsedTime;
+          this._update(dt, elapsed);
+          this.renderer.render(this.scene, this.camera);
+          this._updateHtmlOverlays();
+          if (!firstRenderDone) {
+            firstRenderDone = true;
+            if (window.__hideChapelSplash) window.__hideChapelSplash();
+          }
+          requestAnimationFrame(loop);
+        } catch (renderErr) {
+          console.error('[Chapel Render Loop Error]', renderErr);
+          if (!firstRenderDone && window.__showChapelFatalError) {
+            window.__showChapelFatalError('3D 화면 렌더링 중 오류가 발생했습니다. Safari에서 다시 열어주세요. (' + (renderErr && renderErr.message ? renderErr.message : 'WebGL Error') + ')');
+          }
+        }
       };
       requestAnimationFrame(loop);
     }

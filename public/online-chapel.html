@@ -40,11 +40,35 @@
       margin: 0;
       padding: 0;
       width: 100%;
+      height: 100%;
+      height: 100vh;
       height: 100dvh;
       overflow: hidden;
       background: #0b0f19;
       color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+    }
+
+    #ios-loading-splash,
+    #ios-webgl-recovery {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 15, 25, 0.94);
+      color: #f8fafc;
+      z-index: 9999;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #ios-loading-splash.hidden,
+    #ios-webgl-recovery.hidden {
+      display: none !important;
     }
 
     input,
@@ -228,20 +252,38 @@
     <!-- 메인 Three.js 3D WebGL 캔버스 -->
     <canvas id="worldCanvas" class="w-full h-full block touch-none cursor-grab active:cursor-grabbing"></canvas>
 
+    <!-- 초기 로딩 스플래시 (Tailwind 로드 전/iOS 구형 기기에서도 즉시 화면 표시) -->
+    <div id="ios-loading-splash"
+      class="fixed inset-0 z-[9998] bg-[#0B0F19] flex flex-col items-center justify-center p-6 text-center">
+      <div style="max-width: 320px; width: 100%; background: #111827; border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 20px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);">
+        <div style="font-size: 36px; margin-bottom: 10px;">⛪✨</div>
+        <div style="font-size: 16px; font-weight: 800; color: #fcd34d; margin-bottom: 6px;">소미 3D 온라인 예배당</div>
+        <div id="ios-loading-status" style="font-size: 12px; color: #cbd5e1; line-height: 1.5;">
+          예배당 3D 공간을 준비하고 있습니다...
+        </div>
+      </div>
+    </div>
+
     <!-- iOS WebGL 메모리 부족 / 컨텍스트 손실·초기화 실패 복구 오버레이 (검은 화면 방지) -->
     <div id="ios-webgl-recovery"
       class="hidden fixed inset-0 z-[9999] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-      <div class="max-w-sm w-full rounded-3xl bg-slate-900 border border-amber-400/50 p-6 shadow-2xl space-y-4">
-        <div class="text-4xl">📱✨</div>
-        <h2 class="text-lg font-extrabold text-amber-300">3D 온라인 예배당 화면 복구</h2>
-        <p id="ios-webgl-recovery-msg" class="text-xs text-slate-300 leading-relaxed">
+      <div style="max-width: 360px; width: 100%; background: #0f172a; border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 24px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.75);">
+        <div style="font-size: 36px; margin-bottom: 12px;">📱✨</div>
+        <h2 style="font-size: 18px; font-weight: 800; color: #fcd34d; margin: 0 0 10px 0;">3D 온라인 예배당 화면 복구</h2>
+        <p id="ios-webgl-recovery-msg" style="font-size: 12px; color: #cbd5e1; line-height: 1.6; margin: 0 0 16px 0;">
           아이폰/모바일 메모리 절약 또는 네트워크 지연으로 3D 화면이 일시 중단되었습니다.<br />
           아래 버튼을 누르면 바로 다시 입장합니다. (카카오톡 등 인앱 브라우저에서는 <b>Safari로 열기</b>를 권장합니다.)
         </p>
-        <button type="button" onclick="window.location.reload()"
-          class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer">
-          🔄 3D 예배당 다시 열기
-        </button>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button type="button" onclick="window.location.reload()"
+            style="width: 100%; padding: 12px; border-radius: 14px; border: none; background: #fbbf24; color: #0f172a; font-weight: 800; font-size: 14px; cursor: pointer;">
+            🔄 3D 예배당 다시 열기
+          </button>
+          <button type="button" onclick="if (window.parent && window.parent !== window) { window.parent.postMessage({ type: 'SOMY_CHAPEL_CLOSE' }, '*'); } else { window.location.href = '/'; }"
+            style="width: 100%; padding: 10px; border-radius: 14px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-weight: 700; font-size: 12px; cursor: pointer;">
+            🏠 소미 홈으로 돌아가기
+          </button>
+        </div>
       </div>
     </div>
 
@@ -1893,47 +1935,91 @@
   </div>
 
   <script>
+    window.__chapelReady = false;
+    window.__hideChapelSplash = function () {
+      window.__chapelReady = true;
+      var s = document.getElementById('ios-loading-splash');
+      if (s) s.classList.add('hidden');
+    };
     window.__showChapelFatalError = function (msg) {
+      var s = document.getElementById('ios-loading-splash');
+      if (s) s.classList.add('hidden');
       var el = document.getElementById('ios-webgl-recovery');
       var m = document.getElementById('ios-webgl-recovery-msg');
       if (m && msg) m.textContent = msg;
       if (el) el.classList.remove('hidden');
-  };
+    };
+    window.addEventListener('error', function (ev) {
+      if (!window.__chapelReady) {
+        var detail = (ev && ev.message) ? ev.message : 'Script error';
+        window.__showChapelFatalError('3D 예배당 초기화 중 오류가 발생했습니다. Safari에서 새로고침하거나 iOS를 최신 버전으로 확인해 주세요. (' + detail + ')');
+      }
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      if (!window.__chapelReady) {
+        var reason = ev && ev.reason;
+        var detail = (reason && reason.message) ? reason.message : String(reason || 'Load rejected');
+        window.__showChapelFatalError('3D 모듈을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 열어주세요. (' + detail + ')');
+      }
+    });
+    setTimeout(function () {
+      if (!window.__chapelReady) {
+        window.__showChapelFatalError('로딩 시간이 초과되었거나 iOS WebGL/모듈 지원이 제한된 브라우저입니다. Safari 앱에서 직접 열어 다시 시도해 주세요.');
+      }
+    }, 16000);
   </script>
   <script type="module">
-    try {
-      const [THREE_MOD, GLTF_MOD, SKEL_MOD, VRM_MOD] = await Promise.all([
-        import('three'),
-        import('three/addons/loaders/GLTFLoader.js'),
-        import('three/addons/utils/SkeletonUtils.js'),
-        import('@pixiv/three-vrm')
-      ]);
+    (async function () {
+      try {
+        var statusEl = document.getElementById('ios-loading-status');
+        if (statusEl) statusEl.textContent = '3D 그래픽 엔진을 불러오는 중...';
 
-      window.THREE = THREE_MOD;
-      window.GLTFLoader = GLTF_MOD.GLTFLoader;
-      window.SkeletonUtils = SKEL_MOD;
-      window.VRMLoaderPlugin = VRM_MOD.VRMLoaderPlugin;
-      window.VRMUtils = VRM_MOD.VRMUtils;
+        // Safari / iOS 구버전(importmap 미지원) 호환: importmap 실패 시 CDN 전체 URL 직접 로드
+        var loadCoreModules = async function () {
+          try {
+            return await Promise.all([
+              import('three'),
+              import('three/addons/loaders/GLTFLoader.js'),
+              import('three/addons/utils/SkeletonUtils.js')
+            ]);
+          } catch (mapErr) {
+            console.warn('[Chapel ImportMap Fallback]', mapErr);
+            return await Promise.all([
+              import('https://esm.sh/three@0.152.2'),
+              import('https://esm.sh/three@0.152.2/examples/jsm/loaders/GLTFLoader.js'),
+              import('https://esm.sh/three@0.152.2/examples/jsm/utils/SkeletonUtils.js')
+            ]);
+          }
+        };
 
-      const loadScriptSequential = (src) => new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error('스크립트 로드 실패: ' + src));
-        document.body.appendChild(s);
-      });
+        const [THREE_MOD, GLTF_MOD, SKEL_MOD] = await loadCoreModules();
 
-      await loadScriptSequential('/qrcode.min.js');
-      await loadScriptSequential('/chapel-pbr.js?v=34');
-      await loadScriptSequential('/chapel-pixar-avatar.js?v=34');
-      await loadScriptSequential('/chapel-engine.js?v=34');
-      await loadScriptSequential('/chapel-app.js?v=34');
-    } catch (bootErr) {
-      console.error('[Chapel Bootstrap Error]', bootErr);
-      if (window.__showChapelFatalError) {
-        window.__showChapelFatalError('3D 예배당을 불러오는 중 오류가 발생했습니다. Safari 브라우저에서 새로고침해 주세요. (' + (bootErr && bootErr.message ? bootErr.message : 'Network/WebGL') + ')');
+        window.THREE = THREE_MOD;
+        window.GLTFLoader = GLTF_MOD.GLTFLoader;
+        window.SkeletonUtils = SKEL_MOD;
+
+        if (statusEl) statusEl.textContent = '예배당 공간과 아바타를 구성하는 중...';
+
+        const loadScriptSequential = (src) => new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = () => reject(new Error('스크립트 로드 실패: ' + src));
+          document.body.appendChild(s);
+        });
+
+        await loadScriptSequential('/qrcode.min.js');
+        await loadScriptSequential('/chapel-pbr.js?v=35');
+        await loadScriptSequential('/chapel-pixar-avatar.js?v=35');
+        await loadScriptSequential('/chapel-engine.js?v=35');
+        await loadScriptSequential('/chapel-app.js?v=35');
+      } catch (bootErr) {
+        console.error('[Chapel Bootstrap Error]', bootErr);
+        if (window.__showChapelFatalError) {
+          window.__showChapelFatalError('3D 예배당을 불러오는 중 오류가 발생했습니다. Safari 브라우저에서 새로고침해 주세요. (' + (bootErr && bootErr.message ? bootErr.message : 'Network/WebGL') + ')');
+        }
       }
-  }
+    })();
   </script>
 </body>
 
