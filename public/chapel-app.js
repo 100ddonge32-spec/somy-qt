@@ -181,7 +181,10 @@
   const currentChurchName = (chapelParams.get('church_name') || '예수인교회').trim() || '예수인교회';
   let somyUserId = (chapelParams.get('user_id') || '').trim();
   const somyUserName = (chapelParams.get('user_name') || '').trim();
-  const somyAvatarUrl = (chapelParams.get('avatar_url') || '').trim();
+  let somyAvatarUrl = (chapelParams.get('avatar_url') || '').trim();
+  if (!somyAvatarUrl) {
+    try { somyAvatarUrl = (localStorage.getItem('somy_chapel_avatar_url') || '').trim(); } catch {}
+  }
   window.SOMY_CHURCH_NAME = currentChurchName;
 
   function postChapelApi(action, payload) {
@@ -5020,7 +5023,7 @@
         window.parent.postMessage({ type: 'SOMY_CHAPEL_CLOSE' }, '*');
       } else {
         const ret = chapelParams.get('return_url');
-        const safeRet = (ret && (ret.startsWith('/') || ret.startsWith(window.location.origin))) ? ret : '/';
+        const safeRet = (ret && ((ret.startsWith('/') && !ret.startsWith('//')) || ret.startsWith(window.location.origin))) ? ret : '/';
         window.location.href = safeRet;
       }
     });

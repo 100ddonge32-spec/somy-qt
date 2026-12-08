@@ -2946,27 +2946,52 @@ export default function App() {
     }, [user?.id, handleLoadCommunity]);
 
     const getOnlineChapelUrl = (embedded: boolean) => {
-        const effectiveChurchId = churchId || "jesus-in";
-        const effectiveChurchName = churchSettings?.church_name || CHURCH_NAME || "예수인교회";
-        const effectiveUserName =
+        const effectiveChurchId = (churchId || "jesus-in").slice(0, 64);
+        const effectiveChurchName = (churchSettings?.church_name || CHURCH_NAME || "예수인교회").slice(0, 40);
+        const effectiveUserName = (
             profileName ||
             user?.user_metadata?.full_name ||
             user?.user_metadata?.name ||
             (user?.email ? user.email.split("@")[0] : "") ||
-            "";
+            ""
+        ).slice(0, 30);
         const effectiveAvatarUrl = profileAvatar || user?.user_metadata?.avatar_url || "";
-        const returnUrl = typeof window !== "undefined" ? window.location.href : "/";
+
+        // data:image/... 같은 대용량 base64 프로필 사진이 URL 쿼리에 들어가면 Safari/Edge 주소 길이 제한 초과로 오류가 발생하므로 localStorage로 전달
+        if (typeof window !== "undefined") {
+            try {
+                if (effectiveAvatarUrl) {
+                    localStorage.setItem("somy_chapel_avatar_url", effectiveAvatarUrl);
+                } else {
+                    localStorage.removeItem("somy_chapel_avatar_url");
+                }
+            } catch {}
+        }
+
+        const safeQueryAvatar =
+            effectiveAvatarUrl.startsWith("http") && effectiveAvatarUrl.length <= 300
+                ? effectiveAvatarUrl
+                : "";
+
+        let returnUrl = "/";
+        if (typeof window !== "undefined") {
+            const rel = `${window.location.pathname || "/"}${window.location.search || ""}`;
+            if (rel.length <= 200) returnUrl = rel;
+        }
+
         const qs = new URLSearchParams({
             embedded: embedded ? "1" : "0",
-            v: "36",
+            v: "37",
             church_id: effectiveChurchId,
             church_name: effectiveChurchName,
-            user_id: user?.id || "",
+            user_id: (user?.id || "").slice(0, 64),
             user_name: effectiveUserName,
-            avatar_url: effectiveAvatarUrl,
             is_admin: isAdmin ? "1" : "0",
             return_url: returnUrl,
         });
+        if (safeQueryAvatar) {
+            qs.set("avatar_url", safeQueryAvatar);
+        }
         return `/online-chapel.html?${qs.toString()}`;
     };
 
