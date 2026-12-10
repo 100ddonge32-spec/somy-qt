@@ -2981,7 +2981,7 @@ export default function App() {
 
         const qs = new URLSearchParams({
             embedded: embedded ? "1" : "0",
-            v: "37",
+            v: "38",
             church_id: effectiveChurchId,
             church_name: effectiveChurchName,
             user_id: (user?.id || "").slice(0, 64),

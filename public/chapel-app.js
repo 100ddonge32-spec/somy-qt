@@ -2645,20 +2645,140 @@
   let bibleSpreadIdx = 0; // 현재 펼침 페이지 인덱스
   let bibleFontPx = 16;
 
-  // 통독 플랜 설정 상태 (localStorage 저장)
+  // 통독 플랜 & 진도 상태 (코스별 일차 + 마지막 책/장/페이지까지 localStorage & Supabase 이중 기억)
+  const VALID_BIBLE_PLANS = ['chronological', 'canonical', 'balanced', 'nt_psalms'];
   let biblePlanType = 'chronological';
   let biblePlanChaps = 3;
+  let bibleDaysByPlan = { chronological: 1, canonical: 1, balanced: 1, nt_psalms: 1 };
   let biblePlanDay = 1;
-  try {
-    biblePlanType = localStorage.getItem('somy_bible_plan_type') || 'chronological';
-    biblePlanChaps = Number(localStorage.getItem('somy_bible_plan_chaps') || 3);
-    biblePlanDay = Math.max(1, Number(localStorage.getItem('somy_bible_plan_day') || 1));
-    bibleFontPx = Math.max(14, Math.min(22, Number(localStorage.getItem('somy_bible_font_px') || 16)));
-  } catch {}
-
-  // 현재 연속 통독 큐 (플랜에서 열었을 때 여러 장 연속 진행)
   let activePortionQueue = [];
   let activePortionIdx = 0;
+  let inPlanQueue = true;
+  let justFinishedPlanDay = false;
+  let bibleProgressUpdatedAt = 0;
+  let bibleProgressSyncTimer = null;
+  let pendingRestoredSpreadIdx = -1;
+
+  function getBibleProgressUserKey() {
+    const key = String(somyUserId || myName || '').trim();
+    return key ? key.slice(0, 80) : '';
+  }
+
+  function rebuildQueueFromPlanState(matchBook, matchChap) {
+    if (!inPlanQueue) {
+      activePortionQueue = [];
+      activePortionIdx = 0;
+      return;
+    }
+    const { items, safeDay } = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
+    biblePlanDay = safeDay;
+    bibleDaysByPlan[biblePlanType] = safeDay;
+    activePortionQueue = items;
+    if (items.length > 0) {
+      const matchIdx = matchBook
+        ? items.findIndex((it) => it.book === matchBook && it.chap === matchChap)
+        : -1;
+      activePortionIdx = matchIdx >= 0 ? matchIdx : Math.max(0, Math.min(items.length - 1, activePortionIdx));
+      currentBibleBook = items[activePortionIdx].book;
+      currentBibleChap = items[activePortionIdx].chap;
+    } else {
+      activePortionIdx = 0;
+    }
+  }
+
+  function applyBibleProgressRecord(prog, isRemote = false) {
+    if (!prog || typeof prog !== 'object') return;
+    if (VALID_BIBLE_PLANS.includes(prog.plan)) biblePlanType = prog.plan;
+    biblePlanChaps = Math.max(1, Math.min(20, Number(prog.chaps) || biblePlanChaps || 3));
+    if (prog.days && typeof prog.days === 'object') {
+      VALID_BIBLE_PLANS.forEach((p) => {
+        const d = Number(prog.days[p]);
+        if (d >= 1) bibleDaysByPlan[p] = d;
+      });
+    }
+    biblePlanDay = Math.max(1, Number(bibleDaysByPlan[biblePlanType] || prog.day) || 1);
+    bibleDaysByPlan[biblePlanType] = biblePlanDay;
+
+    inPlanQueue = prog.inPlanQueue !== false;
+    activePortionIdx = Math.max(0, Number(prog.portionIdx) || 0);
+    if (prog.book && BIBLE_BOOKS.includes(prog.book)) {
+      currentBibleBook = prog.book;
+      currentBibleChap = Math.max(1, Math.min(getBookChapterCount(prog.book), Number(prog.chap) || 1));
+    }
+    const restoredSpread = Math.max(0, Number(prog.spread) || 0);
+    bibleSpreadIdx = restoredSpread;
+    pendingRestoredSpreadIdx = restoredSpread;
+    if (Number(prog.updatedAt) > 0) {
+      bibleProgressUpdatedAt = Number(prog.updatedAt);
+    }
+    rebuildQueueFromPlanState(currentBibleBook, currentBibleChap);
+    populateBookAndChapSelects(currentBibleBook, currentBibleChap);
+    if (isRemote) {
+      try {
+        localStorage.setItem('somy_bible_progress_v2', JSON.stringify(buildBibleProgressPayload(bibleProgressUpdatedAt || Date.now())));
+        localStorage.setItem('somy_bible_plan_type', biblePlanType);
+        localStorage.setItem('somy_bible_plan_chaps', String(biblePlanChaps));
+        localStorage.setItem('somy_bible_plan_day', String(biblePlanDay));
+      } catch {}
+    }
+  }
+
+  function buildBibleProgressPayload(ts) {
+    bibleDaysByPlan[biblePlanType] = biblePlanDay;
+    return {
+      plan: biblePlanType,
+      chaps: biblePlanChaps,
+      days: { ...bibleDaysByPlan },
+      portionIdx: activePortionIdx,
+      inPlanQueue: activePortionQueue.length > 0 || inPlanQueue,
+      book: currentBibleBook,
+      chap: currentBibleChap,
+      spread: bibleSpreadIdx,
+      updatedAt: ts || Date.now()
+    };
+  }
+
+  function persistBibleProgress(syncServer = true, immediateServer = false) {
+    const nowTs = Date.now();
+    bibleProgressUpdatedAt = nowTs;
+    const payload = buildBibleProgressPayload(nowTs);
+    try {
+      localStorage.setItem('somy_bible_progress_v2', JSON.stringify(payload));
+      localStorage.setItem('somy_bible_plan_type', biblePlanType);
+      localStorage.setItem('somy_bible_plan_chaps', String(biblePlanChaps));
+      localStorage.setItem('somy_bible_plan_day', String(biblePlanDay));
+    } catch {}
+
+    if (!syncServer) return;
+    const userKey = getBibleProgressUserKey();
+    if (!userKey) return;
+
+    const sendNow = () => {
+      postChapelApi('save_bible_progress', { userKey, progress: payload });
+    };
+    if (bibleProgressSyncTimer) clearTimeout(bibleProgressSyncTimer);
+    if (immediateServer) {
+      sendNow();
+    } else {
+      bibleProgressSyncTimer = setTimeout(sendNow, 650);
+    }
+  }
+
+  try {
+    bibleFontPx = Math.max(14, Math.min(22, Number(localStorage.getItem('somy_bible_font_px') || 16)));
+    const savedProgRaw = localStorage.getItem('somy_bible_progress_v2');
+    if (savedProgRaw) {
+      applyBibleProgressRecord(JSON.parse(savedProgRaw), false);
+    } else {
+      biblePlanType = localStorage.getItem('somy_bible_plan_type') || 'chronological';
+      if (!VALID_BIBLE_PLANS.includes(biblePlanType)) biblePlanType = 'chronological';
+      biblePlanChaps = Math.max(1, Math.min(20, Number(localStorage.getItem('somy_bible_plan_chaps') || 3)));
+      biblePlanDay = Math.max(1, Number(localStorage.getItem('somy_bible_plan_day') || 1));
+      bibleDaysByPlan[biblePlanType] = biblePlanDay;
+      inPlanQueue = true;
+      rebuildQueueFromPlanState('', 0);
+    }
+  } catch {}
 
   // 음성 성경통독(TTS) 상태
   let ttsPlaying = false;
@@ -2687,6 +2807,8 @@
     populateBookAndChapSelects(bookSel.value, 1);
     activePortionQueue = [];
     activePortionIdx = 0;
+    inPlanQueue = false;
+    justFinishedPlanDay = false;
     loadBibleChapter(bookSel.value, 1, false, 1);
   });
 
@@ -2850,7 +2972,7 @@
     return out;
   }
 
-  async function loadBibleChapter(book, chap, autoStartAudio = false, flipDir = 1) {
+  async function loadBibleChapter(book, chap, autoStartAudio = false, flipDir = 1, preserveSpreadIdx = -1) {
     stopBibleTts();
     currentBibleBook = book;
     currentBibleChap = Math.max(1, Math.min(getBookChapterCount(book), Number(chap) || 1));
@@ -2888,12 +3010,15 @@
         { num: '!', text: `${currentBibleBook} ${currentBibleChap}${unitWord(currentBibleBook)} 본문을 불러오지 못했습니다. 잠시 후 [펼치기]를 다시 눌러주세요.` }
       ];
     }
-    bibleSpreadIdx = 0;
+    bibleSpreadIdx = preserveSpreadIdx >= 0 ? preserveSpreadIdx : 0;
+    pendingRestoredSpreadIdx = -1;
+    justFinishedPlanDay = false;
     if (flipDir !== 0) triggerFlipAnimation(flipDir);
     renderBibleBookPages();
 
-    // 예스통독 인증 입력칸 기본값 동기화
+    // 예스통독 인증 입력칸 기본값 동기화 & 마지막 읽은 통독 위치 자동 기억
     syncYesTongdokFormDefaults();
+    persistBibleProgress(true);
 
     if (autoStartAudio) {
       startBibleTtsFrom(0);
@@ -2907,21 +3032,23 @@
         bibleSpreadIdx++;
         triggerFlipAnimation(1);
         renderBibleBookPages();
+        persistBibleProgress(true);
       } else {
-        await stepToAdjacentChapter(1, false);
+        await stepToAdjacentChapter(1, false, true);
       }
     } else {
       if (bibleSpreadIdx > 0) {
         bibleSpreadIdx--;
         triggerFlipAnimation(-1);
         renderBibleBookPages();
+        persistBibleProgress(true);
       } else {
-        await stepToAdjacentChapter(-1, false);
+        await stepToAdjacentChapter(-1, false, true);
       }
     }
   }
 
-  async function stepToAdjacentChapter(dir, keepAudioRunning = false) {
+  async function stepToAdjacentChapter(dir, keepAudioRunning = false, fromPageTurn = false) {
     // 플랜 큐가 활성화되어 있는 경우 큐 순서 우선
     if (activePortionQueue.length > 0) {
       const nextQ = activePortionIdx + dir;
@@ -2931,9 +3058,31 @@
         await loadBibleChapter(target.book, target.chap, keepAudioRunning, dir);
         return true;
       } else if (dir > 0 && nextQ >= activePortionQueue.length) {
-        stopBibleTts();
-        toast('🎉 오늘 설정한 통독 분량을 모두 읽으셨습니다! [예스통독]을 기록해보세요!');
-        return false;
+        // 오늘 분량을 막 마친 경우 한 번 멈추어 예스통독 인증을 안내하고, 한 번 더 다음 장/페이지를 누르면 다음 Day로 자동 이어읽기!
+        if (!justFinishedPlanDay && (fromPageTurn || keepAudioRunning)) {
+          stopBibleTts();
+          justFinishedPlanDay = true;
+          toast(`🎉 Day ${biblePlanDay} 분량을 모두 읽으셨습니다! [예스통독]을 기록하거나 [다음 장 ▶]을 누르면 Day ${biblePlanDay + 1}로 이어집니다.`);
+          return false;
+        }
+        biblePlanDay++;
+        bibleDaysByPlan[biblePlanType] = biblePlanDay;
+        updateBiblePlanPreview(false);
+        await launchPlanPortion(keepAudioRunning, true);
+        return true;
+      } else if (dir < 0 && nextQ < 0 && biblePlanDay > 1) {
+        biblePlanDay--;
+        bibleDaysByPlan[biblePlanType] = biblePlanDay;
+        updateBiblePlanPreview(false);
+        const { items } = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
+        if (items.length > 0) {
+          activePortionQueue = items;
+          activePortionIdx = items.length - 1;
+          inPlanQueue = true;
+          const target = items[activePortionIdx];
+          await loadBibleChapter(target.book, target.chap, keepAudioRunning, dir);
+          return true;
+        }
       }
     }
 
@@ -2954,11 +3103,13 @@
   document.getElementById('btn-fetch-bible').addEventListener('click', () => {
     activePortionQueue = [];
     activePortionIdx = 0;
+    inPlanQueue = false;
     loadBibleChapter(bookSel.value, Number(chapSel.value || 1), false, 1);
   });
   chapSel.addEventListener('change', () => {
     activePortionQueue = [];
     activePortionIdx = 0;
+    inPlanQueue = false;
     loadBibleChapter(bookSel.value, Number(chapSel.value || 1), false, 1);
   });
   document.getElementById('btn-prev-chap').addEventListener('click', () => stepToAdjacentChapter(-1, false));
@@ -3280,14 +3431,13 @@
     return { items, safeDay, totalDays };
   }
 
-  function updateBiblePlanPreview() {
+  function updateBiblePlanPreview(shouldSave = true) {
     const { items, safeDay, totalDays } = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
     biblePlanDay = safeDay;
-    try {
-      localStorage.setItem('somy_bible_plan_type', biblePlanType);
-      localStorage.setItem('somy_bible_plan_chaps', String(biblePlanChaps));
-      localStorage.setItem('somy_bible_plan_day', String(biblePlanDay));
-    } catch {}
+    bibleDaysByPlan[biblePlanType] = safeDay;
+    if (shouldSave) {
+      persistBibleProgress(true);
+    }
 
     const planTitle = PLAN_NAMES[biblePlanType] || '⏳ 연대기순 통독';
     const rangeLabel = formatChapterQueueLabel(items);
@@ -3320,10 +3470,14 @@
 
   document.querySelectorAll('.bible-qplan-btn').forEach((b) => {
     b.addEventListener('click', async () => {
-      biblePlanType = b.getAttribute('data-qplan') || 'chronological';
-      biblePlanDay = 1;
-      updateBiblePlanPreview();
-      await launchPlanPortion(false);
+      const chosenPlan = b.getAttribute('data-qplan') || 'chronological';
+      const isSamePlan = chosenPlan === biblePlanType;
+      biblePlanType = chosenPlan;
+      // 기존에 읽던 코스 일차를 초기화하지 않고 해당 코스의 마지막 일차를 복원!
+      biblePlanDay = Math.max(1, Number(bibleDaysByPlan[biblePlanType]) || 1);
+      inPlanQueue = true;
+      updateBiblePlanPreview(false);
+      await launchPlanPortion(false, !isSamePlan);
     });
   });
 
@@ -3350,7 +3504,7 @@
   if (btnQuickAudio) {
     btnQuickAudio.addEventListener('click', async () => {
       openModal('bible-modal');
-      await launchPlanPortion(true);
+      await launchPlanPortion(true, false);
     });
   }
   const btnQuickYes = document.getElementById('btn-quick-bible-yes');
@@ -3364,39 +3518,75 @@
   document.querySelectorAll('.plan-type-btn').forEach((b) => {
     b.addEventListener('click', () => {
       biblePlanType = b.getAttribute('data-plan') || 'chronological';
-      biblePlanDay = 1;
-      updateBiblePlanPreview();
+      // 코스 전환 시 1일차로 초기화하지 않고 해당 코스의 저장된 일차 유지
+      biblePlanDay = Math.max(1, Number(bibleDaysByPlan[biblePlanType]) || 1);
+      inPlanQueue = true;
+      updateBiblePlanPreview(true);
     });
   });
 
   document.querySelectorAll('.plan-chaps-btn').forEach((b) => {
     b.addEventListener('click', () => {
       biblePlanChaps = Number(b.getAttribute('data-chaps') || 3);
-      updateBiblePlanPreview();
+      updateBiblePlanPreview(true);
     });
   });
 
   document.getElementById('btn-plan-day-prev').addEventListener('click', () => {
     biblePlanDay = Math.max(1, biblePlanDay - 1);
-    updateBiblePlanPreview();
+    inPlanQueue = true;
+    activePortionIdx = 0;
+    updateBiblePlanPreview(true);
   });
   document.getElementById('btn-plan-day-next').addEventListener('click', () => {
     biblePlanDay++;
-    updateBiblePlanPreview();
+    inPlanQueue = true;
+    activePortionIdx = 0;
+    updateBiblePlanPreview(true);
   });
 
-  async function launchPlanPortion(autoAudio) {
-    const { items } = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
-    if (!items.length) return;
-    activePortionQueue = items;
-    activePortionIdx = 0;
-    switchBibleTab('book');
-    await loadBibleChapter(items[0].book, items[0].chap, autoAudio, 1);
-    toast(`📖 [${formatChapterQueueLabel(items)}] 통독을 시작합니다!`);
+  const btnPlanDayReset = document.getElementById('btn-plan-day-reset');
+  if (btnPlanDayReset) {
+    btnPlanDayReset.addEventListener('click', () => {
+      const planLabel = PLAN_NAMES[biblePlanType] || '선택한 통독 코스';
+      if (!window.confirm(`${planLabel} 진도를 Day 1(처음)부터 다시 시작할까요?`)) return;
+      biblePlanDay = 1;
+      bibleDaysByPlan[biblePlanType] = 1;
+      activePortionIdx = 0;
+      inPlanQueue = true;
+      pendingRestoredSpreadIdx = 0;
+      updateBiblePlanPreview(false);
+      launchPlanPortion(false, true);
+    });
   }
 
-  document.getElementById('btn-start-plan-reading').addEventListener('click', () => launchPlanPortion(false));
-  document.getElementById('btn-start-plan-audio').addEventListener('click', () => launchPlanPortion(true));
+  async function launchPlanPortion(autoAudio, forceDayStart = false) {
+    const { items } = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
+    if (!items.length) return;
+    inPlanQueue = true;
+    activePortionQueue = items;
+    let resumeIdx = 0;
+    let resumeSpread = 0;
+    if (!forceDayStart) {
+      const matchIdx = items.findIndex((it) => it.book === currentBibleBook && it.chap === currentBibleChap);
+      if (matchIdx >= 0) {
+        resumeIdx = matchIdx;
+        resumeSpread = bibleSpreadIdx;
+      }
+    }
+    activePortionIdx = resumeIdx;
+    switchBibleTab('book');
+    const target = items[activePortionIdx];
+    await loadBibleChapter(target.book, target.chap, autoAudio, 1, resumeSpread);
+    toast(
+      resumeIdx > 0
+        ? `📖 Day ${biblePlanDay} 이어읽기 (${target.book} ${target.chap}${unitWord(target.book)})`
+        : `📖 [${formatChapterQueueLabel(items)}] Day ${biblePlanDay} 통독을 시작합니다!`
+    );
+  }
+
+  document.getElementById('btn-start-plan-reading').addEventListener('click', () => launchPlanPortion(false, false));
+  document.getElementById('btn-start-plan-audio').addEventListener('click', () => launchPlanPortion(true, false));
 
   // -------------------------------------------------------------------------
   // 🙌 분류형 고가시성 '예스통독' 인증 게시판 & 참여 성도 한눈에 보기
@@ -3658,7 +3848,22 @@
         worldState = res.state;
         if (activePortionQueue.length > 0) {
           biblePlanDay++;
-          try { localStorage.setItem('somy_bible_plan_day', String(biblePlanDay)); } catch {}
+          bibleDaysByPlan[biblePlanType] = biblePlanDay;
+          activePortionIdx = 0;
+          inPlanQueue = true;
+          const nextPortion = getPlanPortionForDay(biblePlanType, biblePlanChaps, biblePlanDay);
+          biblePlanDay = nextPortion.safeDay;
+          bibleDaysByPlan[biblePlanType] = biblePlanDay;
+          activePortionQueue = nextPortion.items;
+          if (nextPortion.items.length > 0) {
+            currentBibleBook = nextPortion.items[0].book;
+            currentBibleChap = nextPortion.items[0].chap;
+            bibleSpreadIdx = 0;
+            pendingRestoredSpreadIdx = 0;
+            populateBookAndChapSelects(currentBibleBook, currentBibleChap);
+          }
+          updateBiblePlanPreview(false);
+          persistBibleProgress(true, true);
         }
         renderBibleBoard();
         broadcastEvent('bible_log_sync', {
@@ -4325,10 +4530,10 @@
     if (id === 'hub-modal') renderCampusHubModal();
     if (id === 'sarang-modal') renderSarangList();
     if (id === 'bible-modal') {
-      updateBiblePlanPreview();
+      updateBiblePlanPreview(false);
       syncYesTongdokFormDefaults();
       if (!bibleChapterCache.has(`${currentBibleBook}:${currentBibleChap}`)) {
-        loadBibleChapter(currentBibleBook, currentBibleChap, false, 0);
+        loadBibleChapter(currentBibleBook, currentBibleChap, false, 0, pendingRestoredSpreadIdx >= 0 ? pendingRestoredSpreadIdx : bibleSpreadIdx);
       } else {
         renderBibleBookPages();
       }
@@ -5042,14 +5247,26 @@
     document.getElementById('qt-date-picker').value = getTodayKstStr();
     renderBoardSurface();
     renderBibleBookPages();
-    updateBiblePlanPreview();
+    updateBiblePlanPreview(false);
     world3d.loadZone('garden');
     world3d.updateAvatarInfo('me', { name: myName, presetId: myPresetId, avatarConfig: myAvatarConfig });
     refreshNpcsForZone();
     world3d.start();
 
     try {
-      const res = await fetch(`/api/chapel-world?church_id=${encodeURIComponent(currentChurchId)}`).then((r) => r.json());
+      const initialUserKey = getBibleProgressUserKey();
+      const res = await fetch(`/api/chapel-world?church_id=${encodeURIComponent(currentChurchId)}&user_key=${encodeURIComponent(initialUserKey)}`).then((r) => r.json());
+      if (res && res.myBibleProgress) {
+        const remoteUpdatedAt = Number(res.myBibleProgress.updatedAt) || 0;
+        if (remoteUpdatedAt > bibleProgressUpdatedAt || bibleProgressUpdatedAt === 0) {
+          applyBibleProgressRecord(res.myBibleProgress, true);
+          updateBiblePlanPreview(false);
+          const bibleModalEl = document.getElementById('bible-modal');
+          if (bibleModalEl && !bibleModalEl.classList.contains('hidden')) {
+            loadBibleChapter(currentBibleBook, currentBibleChap, false, 0, pendingRestoredSpreadIdx);
+          }
+        }
+      }
       if (res && res.state) {
         worldState = res.state;
         if (worldState.sarangbangs && worldState.sarangbangs.length > 0) {
@@ -5105,6 +5322,14 @@
             const sessUser = sessionData && sessionData.session && sessionData.session.user;
             if (sessUser && sessUser.id) {
               somyUserId = sessUser.id;
+              const progRes = await fetch(`/api/chapel-world?bible_progress_only=true&church_id=${encodeURIComponent(currentChurchId)}&user_key=${encodeURIComponent(somyUserId)}`).then((r) => r.json()).catch(() => null);
+              if (progRes && progRes.myBibleProgress) {
+                const remoteUpdatedAt = Number(progRes.myBibleProgress.updatedAt) || 0;
+                if (remoteUpdatedAt > bibleProgressUpdatedAt || bibleProgressUpdatedAt === 0) {
+                  applyBibleProgressRecord(progRes.myBibleProgress, true);
+                  updateBiblePlanPreview(false);
+                }
+              }
             }
           } catch {}
         }

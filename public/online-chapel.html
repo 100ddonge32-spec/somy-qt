@@ -1171,7 +1171,7 @@
                 <div id="plan-preview-range" class="text-base sm:text-lg font-extrabold text-white mt-0.5">창세기 1장 ~ 3장
                   (총 3장)</div>
               </div>
-              <div class="inline-flex items-center gap-1.5">
+              <div class="inline-flex items-center gap-1.5 flex-wrap">
                 <button id="btn-plan-day-prev"
                   class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer">◀ 이전
                   Day</button>
@@ -1179,6 +1179,9 @@
                 <button id="btn-plan-day-next"
                   class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs font-bold cursor-pointer">다음 Day
                   ▶</button>
+                <button id="btn-plan-day-reset" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/70 border border-slate-600 text-[11px] font-bold text-slate-300 cursor-pointer"
+                  title="현재 통독 코스를 Day 1부터 다시 시작">↺ 1일차</button>
               </div>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -2030,10 +2033,10 @@
         });
 
         await loadScriptSequential('/qrcode.min.js');
-        await loadScriptSequential('/chapel-pbr.js?v=37');
-        await loadScriptSequential('/chapel-pixar-avatar.js?v=37');
-        await loadScriptSequential('/chapel-engine.js?v=37');
-        await loadScriptSequential('/chapel-app.js?v=37');
+        await loadScriptSequential('/chapel-pbr.js?v=38');
+        await loadScriptSequential('/chapel-pixar-avatar.js?v=38');
+        await loadScriptSequential('/chapel-engine.js?v=38');
+        await loadScriptSequential('/chapel-app.js?v=38');
       } catch (bootErr) {
         console.error('[Chapel Bootstrap Error]', bootErr);
         if (window.__showChapelFatalError) {

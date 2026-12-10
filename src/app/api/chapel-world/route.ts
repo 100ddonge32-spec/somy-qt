@@ -120,6 +120,20 @@ export interface ChapelWorldState {
             updatedAt: string;
         }
     >;
+    userBibleProgress?: Record<
+        string,
+        {
+            plan: string;
+            chaps: number;
+            days: Record<string, number>;
+            portionIdx: number;
+            inPlanQueue: boolean;
+            book: string;
+            chap: number;
+            spread: number;
+            updatedAt: number;
+        }
+    >;
     bgm?: {
         type: 'youtube' | 'none';
         youtubeId?: string;
@@ -249,6 +263,7 @@ async function loadStateFromDb(rawChurchId?: string | null): Promise<ChapelWorld
                 qtShares: cleanQtShares,
                 roomBoards: { ...DEFAULT_WORLD_STATE.roomBoards, ...(parsed.roomBoards || {}) },
                 userAvatars: parsed.userAvatars || {},
+                userBibleProgress: parsed.userBibleProgress || {},
             };
         }
     } catch (e) {
@@ -489,6 +504,20 @@ export async function GET(req: NextRequest) {
     const qtOnly = searchParams.get('qt_only') === 'true';
     const qtDate = searchParams.get('qt_date') || undefined;
     const churchId = searchParams.get('church_id');
+    const userKey = String(searchParams.get('user_key') || '').trim().slice(0, 80);
+    const bibleProgressOnly = searchParams.get('bible_progress_only') === 'true';
+
+    if (bibleProgressOnly) {
+        const rawState = await loadStateFromDb(churchId);
+        const myBibleProgress =
+            userKey && rawState.userBibleProgress && rawState.userBibleProgress[userKey]
+                ? rawState.userBibleProgress[userKey]
+                : null;
+        return NextResponse.json(
+            { myBibleProgress },
+            { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+        );
+    }
 
     if (qtOnly) {
         const qtBundle = await resolveSomyQtForChapel(qtDate);
@@ -502,13 +531,19 @@ export async function GET(req: NextRequest) {
         resolveSomyQtForChapel(qtDate),
         fetchLiveSomyGalleryPosts(churchId),
     ]);
-    const state = await attachLiveSomyQtShares(rawState, churchId);
+    const myBibleProgress =
+        userKey && rawState.userBibleProgress && rawState.userBibleProgress[userKey]
+            ? rawState.userBibleProgress[userKey]
+            : null;
+    const { userBibleProgress: _omitBibleProgress, ...publicRawState } = rawState;
+    const state = await attachLiveSomyQtShares(publicRawState, churchId);
 
     return NextResponse.json(
         {
             supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
             supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
             state,
+            myBibleProgress,
             somyQt: qtBundle.qt,
             somyQtRecentDates: qtBundle.recentDates,
             somyGallery,
@@ -784,6 +819,37 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json({ success: true, userAvatars: state.userAvatars });
             }
             return NextResponse.json({ success: false, error: 'Missing userId or avatarConfig' }, { status: 400 });
+        } else if (action === 'save_bible_progress') {
+            const userKey = String(payload?.userKey || '').trim().slice(0, 80);
+            const prog = payload?.progress;
+            if (userKey && prog && typeof prog === 'object') {
+                if (!state.userBibleProgress) state.userBibleProgress = {};
+                const validPlans = ['chronological', 'canonical', 'balanced', 'nt_psalms'];
+                const plan = validPlans.includes(String(prog.plan)) ? String(prog.plan) : 'chronological';
+                const rawDays = prog.days && typeof prog.days === 'object' ? prog.days : {};
+                const cleanDays: Record<string, number> = {};
+                for (const p of validPlans) {
+                    cleanDays[p] = Math.max(1, Math.min(2000, Number(rawDays[p]) || 1));
+                }
+                const entry = {
+                    plan,
+                    chaps: Math.max(1, Math.min(20, Number(prog.chaps) || 3)),
+                    days: cleanDays,
+                    portionIdx: Math.max(0, Math.min(20, Number(prog.portionIdx) || 0)),
+                    inPlanQueue: Boolean(prog.inPlanQueue),
+                    book: String(prog.book || '창세기').trim().slice(0, 20),
+                    chap: Math.max(1, Math.min(150, Number(prog.chap) || 1)),
+                    spread: Math.max(0, Math.min(100, Number(prog.spread) || 0)),
+                    updatedAt: Number(prog.updatedAt) || Date.now(),
+                };
+                const prev = state.userBibleProgress[userKey];
+                if (!prev || entry.updatedAt >= (Number(prev.updatedAt) || 0)) {
+                    state.userBibleProgress[userKey] = entry;
+                    await saveStateToDb(state, churchId);
+                }
+                return NextResponse.json({ success: true, bibleProgress: state.userBibleProgress[userKey] });
+            }
+            return NextResponse.json({ success: false, error: 'Missing userKey or progress' }, { status: 400 });
         } else if (action === 'save_bgm') {
             const type = payload?.type === 'youtube' ? 'youtube' : 'none';
             const youtubeId = String(payload?.youtubeId || '').trim().slice(0, 24);
