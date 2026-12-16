@@ -2104,7 +2104,7 @@
         this.roomGroup.add(garland);
       });
 
-      [[-9.5, 5.2, 28.48], [9.5, 5.2, 28.48]].forEach(([wx, wy, wz]) => {
+      [[-9.5, 6.45, 28.48], [9.5, 6.45, 28.48]].forEach(([wx, wy, wz]) => {
         const wreath = this.pbr.createChristmasWreath(0.68);
         wreath.position.set(wx, wy, wz);
         wreath.rotation.y = Math.PI;
