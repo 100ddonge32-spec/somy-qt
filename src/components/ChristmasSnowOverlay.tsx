@@ -50,20 +50,20 @@ export default function ChristmasSnowOverlay() {
         resize();
 
         const isMobile = width < 640;
-        const count = isMobile ? 46 : 70;
+        const count = isMobile ? 30 : 46;
         const flakes: Flake[] = Array.from({ length: count }, (_, idx) => {
-            const isCrystal = idx % 5 === 0;
+            const isCrystal = idx % 6 === 0;
             return {
                 x: Math.random() * width,
                 y: Math.random() * height,
-                r: isCrystal ? 4.8 + Math.random() * 3.6 : 2.6 + Math.random() * 3.5,
-                speedY: 22 + Math.random() * 28,
-                speedX: (Math.random() - 0.5) * 12,
+                r: isCrystal ? 3.4 + Math.random() * 2.2 : 1.7 + Math.random() * 2.3,
+                speedY: 15 + Math.random() * 19,
+                speedX: (Math.random() - 0.5) * 9,
                 phase: Math.random() * Math.PI * 2,
-                alpha: 0.65 + Math.random() * 0.32,
+                alpha: 0.36 + Math.random() * 0.30,
                 crystal: isCrystal,
                 rot: Math.random() * Math.PI,
-                rotSpeed: (Math.random() - 0.5) * 0.8,
+                rotSpeed: (Math.random() - 0.5) * 0.6,
             };
         });
 
@@ -122,27 +122,27 @@ export default function ChristmasSnowOverlay() {
                 if (f.x > width + 12) f.x = -12;
                 if (f.x < -12) f.x = width + 12;
 
-                // 밝은 아이보리 배경에서도 함박눈이 또렷하고 포근하게 보이도록 쿨블루 음영 테두리 + 반투명 광채 적용
+                // 밝은 배경에서도 거슬리지 않으면서 은은하게 떠다니는 눈송이 질감
                 ctx.save();
                 ctx.globalAlpha = f.alpha;
-                ctx.shadowColor = 'rgba(71, 118, 175, 0.58)';
-                ctx.shadowBlur = 5.5;
+                ctx.shadowColor = 'rgba(115, 155, 200, 0.36)';
+                ctx.shadowBlur = 3.5;
 
                 if (f.crystal) {
-                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.98)';
-                    ctx.lineWidth = 1.4;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+                    ctx.lineWidth = 1.05;
                     drawCrystal(f.x, f.y, f.r, f.rot);
                 } else {
                     const grad = ctx.createRadialGradient(f.x - f.r * 0.25, f.y - f.r * 0.25, f.r * 0.15, f.x, f.y, f.r);
-                    grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-                    grad.addColorStop(0.68, 'rgba(244, 249, 255, 0.92)');
-                    grad.addColorStop(1, 'rgba(186, 218, 248, 0.35)');
+                    grad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
+                    grad.addColorStop(0.68, 'rgba(244, 249, 255, 0.78)');
+                    grad.addColorStop(1, 'rgba(186, 218, 248, 0.18)');
                     ctx.fillStyle = grad;
                     ctx.beginPath();
                     ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.strokeStyle = 'rgba(130, 172, 218, 0.38)';
-                    ctx.lineWidth = 0.65;
+                    ctx.strokeStyle = 'rgba(145, 182, 222, 0.24)';
+                    ctx.lineWidth = 0.5;
                     ctx.stroke();
                 }
                 ctx.restore();

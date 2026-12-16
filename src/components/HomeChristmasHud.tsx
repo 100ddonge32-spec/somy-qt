@@ -201,18 +201,18 @@ export default function HomeChristmasHud() {
                         fill="#f8fafc"
                     />
 
-                    {/* 좌측 가로등 아래 따뜻한 금빛 눈 반사 */}
-                    <ellipse cx="96" cy="42" rx="46" ry="11" fill="url(#lampPoolGlow)" />
+                    {/* 우측 가로등 아래 따뜻한 금빛 눈 반사 */}
+                    <ellipse cx="516" cy="42" rx="46" ry="11" fill="url(#lampPoolGlow)" />
                 </svg>
             </div>
 
-            {/* 좌측 트리 터치 시 말풍선 */}
+            {/* 우측 트리 터치 시 말풍선 */}
             {showBubble && (
                 <div
                     role="status"
                     style={{
                         position: 'absolute',
-                        left: '12px',
+                        right: '12px',
                         bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
                         maxWidth: '250px',
                         background: 'rgba(255, 253, 247, 0.97)',
@@ -234,7 +234,7 @@ export default function HomeChristmasHud() {
                     <div
                         style={{
                             position: 'absolute',
-                            left: '26px',
+                            right: '26px',
                             bottom: '-7px',
                             width: '12px',
                             height: '12px',
@@ -247,7 +247,7 @@ export default function HomeChristmasHud() {
                 </div>
             )}
 
-            {/* 좌측 눈 쌓인 길 위의 작은 크리스마스 트리 + 가로등 + 선물상자 (클릭 가능) */}
+            {/* 우측 눈 쌓인 길 위의 작은 크리스마스 트리 + 가로등 + 선물상자 (클릭 가능) */}
             <button
                 type="button"
                 onClick={handleTreeTap}
@@ -255,7 +255,7 @@ export default function HomeChristmasHud() {
                 title="트리를 터치해 성탄 인사 듣기 🔔"
                 style={{
                     position: 'absolute',
-                    left: '10px',
+                    right: '10px',
                     bottom: 'calc(14px + env(safe-area-inset-bottom, 0px))',
                     width: '96px',
                     height: '78px',
@@ -271,10 +271,10 @@ export default function HomeChristmasHud() {
             >
                 <svg viewBox="0 0 110 92" style={{ width: '100%', height: '100%', overflow: 'visible' }}>
                     {/* 바닥 그림자 */}
-                    <ellipse cx="42" cy="83" rx="26" ry="5" fill="rgba(51, 65, 85, 0.26)" />
+                    <ellipse cx="60" cy="83" rx="26" ry="5" fill="rgba(51, 65, 85, 0.26)" />
 
-                    {/* 트리 옆 작은 겨울 가로등 */}
-                    <g transform="translate(76, 28)">
+                    {/* 트리 옆 작은 겨울 가로등 (왼쪽 배치) */}
+                    <g transform="translate(8, 28)">
                         <rect x="4" y="14" width="3" height="40" rx="1.5" fill="#334155" />
                         <rect x="2" y="51" width="7" height="4" rx="1.5" fill="#1e293b" />
                         <circle cx="5.5" cy="11" r="10" fill="rgba(253, 224, 71, 0.32)" className="hud-bulb-b" />
@@ -283,6 +283,7 @@ export default function HomeChristmasHud() {
                         <path d="M1,6 Q5.5,2 10,6 Z" fill="#ffffff" />
                     </g>
 
+                    <g transform="translate(18, 0)">
                     {/* 트리 화분 & 기둥 */}
                     <rect x="38" y="70" width="8" height="10" fill="#5c3a21" />
                     <polygon points="33,77 51,77 49,84 35,84" fill="#b91c1c" />
@@ -328,6 +329,7 @@ export default function HomeChristmasHud() {
                         <rect x="0" y="1" width="10" height="8" rx="1.5" fill="#0284c7" />
                         <rect x="4" y="1" width="2" height="8" fill="#fef3c7" />
                         <rect x="0" y="4" width="10" height="2" fill="#fef3c7" />
+                    </g>
                     </g>
                 </svg>
             </button>
