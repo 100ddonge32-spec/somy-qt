@@ -206,15 +206,15 @@ export default function HomeChristmasHud() {
                 </svg>
             </div>
 
-            {/* 우측 트리 터치 시 말풍선 */}
+            {/* 우측 트리 좌측 상단 말풍선 (스크롤 ↑ 버튼과도 겹치지 않는 위치) */}
             {showBubble && (
                 <div
                     role="status"
                     style={{
                         position: 'absolute',
-                        right: '12px',
-                        bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
-                        maxWidth: '250px',
+                        right: '104px',
+                        bottom: 'calc(46px + env(safe-area-inset-bottom, 0px))',
+                        maxWidth: '215px',
                         background: 'rgba(255, 253, 247, 0.97)',
                         color: '#78350F',
                         border: '1.5px solid #FCD34D',
@@ -230,17 +230,17 @@ export default function HomeChristmasHud() {
                     }}
                 >
                     {CHRISTMAS_GREETINGS[greetingIdx]}
-                    {/* 말풍선 꼬리 */}
+                    {/* 우측 트리를 향하는 말풍선 꼬리 */}
                     <div
                         style={{
                             position: 'absolute',
-                            right: '26px',
-                            bottom: '-7px',
+                            right: '-7px',
+                            bottom: '16px',
                             width: '12px',
                             height: '12px',
                             background: 'rgba(255, 253, 247, 0.97)',
+                            borderTop: '1.5px solid #FCD34D',
                             borderRight: '1.5px solid #FCD34D',
-                            borderBottom: '1.5px solid #FCD34D',
                             transform: 'rotate(45deg)',
                         }}
                     />
