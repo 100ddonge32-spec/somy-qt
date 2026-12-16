@@ -869,6 +869,30 @@
       world3d.showBubble('me', msg, 4);
       syncMyPresence();
       toast(msg);
+    } else if (item.type === 'christmas_tree') {
+      try {
+        const ctx = synthCtx || rainAudioCtx || (synthCtx = new (window.AudioContext || window.webkitAudioContext)());
+        if (ctx.state === 'suspended') ctx.resume();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t0 = ctx.currentTime + idx * 0.11;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.09, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.6);
+        });
+      } catch {}
+      const msg = '🎄 메리 크리스마스! 예수님의 사랑과 평강이 가득하시길 축복합니다 ✨';
+      world3d.showBubble('me', msg, 5);
+      broadcastEvent('chat', { clientId: myClientId, name: myName, text: msg });
+      toast('🎄 기쁘다 구주 오셨네! 성탄의 축복을 함께 나누었습니다 ✨');
     } else if (item.type === 'rooftop_season') {
       const order = ['spring', 'summer', 'autumn', 'winter', 'rain', 'night'];
       const cur = world3d.getResolvedRooftopSeason();

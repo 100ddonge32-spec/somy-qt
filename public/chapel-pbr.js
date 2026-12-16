@@ -2319,6 +2319,280 @@
       this._loadSculptureGLB('/models/sculptures/praying_hands.glb', grp, topY, this.sculptureMarbleMaterial(0xede6da), Math.PI * 0.18);
       return grp;
     }
+
+    // -----------------------------------------------------------------------
+    // 🎄 크리스마스 · 연말 3D 건축 장식 (트리 · 리스 · 갈란드 · 포인세티아 · 선물)
+    // -----------------------------------------------------------------------
+    createWrappedGiftCluster(scale = 1.0) {
+      const grp = new THREE.Group();
+      const specs = [
+        { x: -0.42, z: 0.25, w: 0.44, h: 0.36, d: 0.44, box: 0xb91c1c, rib: 0xfbbf24, ry: 0.22 },
+        { x: 0.44,  z: 0.18, w: 0.38, h: 0.46, d: 0.38, box: 0x065f46, rib: 0xfde68a, ry: -0.35 },
+        { x: 0.02,  z: 0.50, w: 0.34, h: 0.28, d: 0.34, box: 0xfef3c7, rib: 0xdc2626, ry: 0.45 },
+        { x: -0.22, z: -0.36, w: 0.40, h: 0.32, d: 0.40, box: 0xd97706, rib: 0xffffff, ry: -0.15 }
+      ];
+      specs.forEach((s) => {
+        const g = new THREE.Group();
+        const boxMat = new THREE.MeshStandardMaterial({ color: s.box, roughness: 0.42, metalness: 0.08 });
+        const ribMat = new THREE.MeshStandardMaterial({ color: s.rib, roughness: 0.25, metalness: 0.55 });
+        const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, s.d), boxMat);
+        boxMesh.position.y = s.h * 0.5;
+        const ribA = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.02, s.h + 0.015, s.d * 0.18), ribMat);
+        ribA.position.y = s.h * 0.5;
+        const ribB = new THREE.Mesh(new THREE.BoxGeometry(s.w * 0.18, s.h + 0.015, s.d + 0.02), ribMat);
+        ribB.position.y = s.h * 0.5;
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(s.w * 0.16, 0.022, 6, 12), ribMat);
+        bow.position.set(0, s.h + 0.03, 0);
+        bow.rotation.x = Math.PI / 2;
+        g.add(boxMesh, ribA, ribB, bow);
+        g.position.set(s.x, 0, s.z);
+        g.rotation.y = s.ry;
+        grp.add(g);
+      });
+      grp.scale.setScalar(scale);
+      return grp;
+    }
+
+    createChristmasTree(height = 5.4, isOutdoorSnowDusted = false) {
+      const grp = new THREE.Group();
+      const s = height / 5.4;
+
+      // 모던 화이트·골드 트리 화분 받침
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.25,
+        roughness: 0.22,
+        metalness: 0.85
+      });
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.62 * s, 0.48 * s, 0.58 * s, 18), potMat);
+      pot.position.y = 0.29 * s;
+      const potRing = new THREE.Mesh(new THREE.CylinderGeometry(0.64 * s, 0.64 * s, 0.08 * s, 18), goldMat);
+      potRing.position.y = 0.55 * s;
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18 * s, 0.24 * s, 1.35 * s, 12),
+        new THREE.MeshStandardMaterial({ color: 0x452719, roughness: 0.9 })
+      );
+      trunk.position.y = 0.9 * s;
+      grp.add(pot, potRing, trunk);
+
+      // 5단 풍성한 전나무 층 + 야외용 은은한 적설 하이라이트
+      const pineMat = new THREE.MeshStandardMaterial({ color: 0x114228, roughness: 0.82 });
+      const pineBrightMat = new THREE.MeshStandardMaterial({ color: 0x165b36, roughness: 0.78 });
+      const snowTipMat = isOutdoorSnowDusted ? this.snowDriftMaterial() : null;
+
+      const tiers = [
+        { y: 1.45, h: 1.55, r: 1.55 },
+        { y: 2.25, h: 1.45, r: 1.30 },
+        { y: 3.00, h: 1.32, r: 1.04 },
+        { y: 3.68, h: 1.15, r: 0.78 },
+        { y: 4.26, h: 0.92, r: 0.52 }
+      ];
+      tiers.forEach((t, idx) => {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r * s, t.h * s, 14), idx % 2 === 0 ? pineMat : pineBrightMat);
+        cone.position.y = (t.y + t.h * 0.35) * s;
+        cone.rotation.y = idx * 0.42;
+        if (!isMobileClient) cone.castShadow = true;
+        grp.add(cone);
+
+        if (snowTipMat) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(t.r * 0.94 * s, t.h * 0.28 * s, 14), snowTipMat);
+          cap.position.y = (t.y + t.h * 0.65) * s;
+          cap.rotation.y = idx * 0.42;
+          grp.add(cap);
+        }
+      });
+
+      // 나선형 웜골드 꼬마전구 + 레드/골드/실버 오너먼트 볼
+      const warmLightMat = new THREE.MeshStandardMaterial({
+        color: 0xfffbeb,
+        emissive: 0xfde047,
+        emissiveIntensity: 1.15,
+        roughness: 0.2
+      });
+      const rubyLightMat = new THREE.MeshStandardMaterial({
+        color: 0xfef2f2,
+        emissive: 0xef4444,
+        emissiveIntensity: 0.85,
+        roughness: 0.2
+      });
+      const ornRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.18, metalness: 0.72 });
+      const ornGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.18, metalness: 0.88 });
+      const ornSilverMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.16, metalness: 0.9 });
+      const ornMats = [ornRedMat, ornGoldMat, ornSilverMat];
+
+      const bulbGeo = new THREE.SphereGeometry(0.052 * s, 8, 8);
+      const ornGeo = new THREE.SphereGeometry(0.095 * s, 10, 10);
+      const bulbCount = isMobileClient ? 28 : 42;
+
+      for (let i = 0; i < bulbCount; i++) {
+        const t = i / (bulbCount - 1);
+        const angle = t * Math.PI * 8.5;
+        const y = (1.18 + t * 3.55) * s;
+        const radius = (1.52 * (1 - t * 0.76) + 0.05) * s;
+        const bx = Math.cos(angle) * radius;
+        const bz = Math.sin(angle) * radius;
+
+        const bulb = new THREE.Mesh(bulbGeo, i % 4 === 0 ? rubyLightMat : warmLightMat);
+        bulb.position.set(bx, y, bz);
+        grp.add(bulb);
+
+        if (i % 3 === 1 && t < 0.9) {
+          const orn = new THREE.Mesh(ornGeo, ornMats[i % ornMats.length]);
+          orn.position.set(bx * 1.04, y - 0.05 * s, bz * 1.04);
+          grp.add(orn);
+        }
+      }
+
+      // 최상단 빛나는 베들레헴 황금 별 (교차 다이아몬드 + 헤일로)
+      const starMat = new THREE.MeshStandardMaterial({
+        color: 0xfffbeb,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 1.35,
+        roughness: 0.15,
+        metalness: 0.9
+      });
+      const starGrp = new THREE.Group();
+      starGrp.position.y = 5.18 * s;
+      const starOctA = new THREE.Mesh(new THREE.OctahedronGeometry(0.28 * s, 0), starMat);
+      starOctA.scale.set(0.75, 1.35, 0.35);
+      const starOctB = new THREE.Mesh(new THREE.OctahedronGeometry(0.26 * s, 0), starMat);
+      starOctB.scale.set(1.35, 0.72, 0.35);
+      const starHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: this.glowDotTex,
+        color: 0xfef08a,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      }));
+      starHalo.scale.set(1.55 * s, 1.55 * s, 1);
+      starGrp.add(starOctA, starOctB, starHalo);
+      grp.add(starGrp);
+
+      // 하단 선물 상자 클러스터
+      const gifts = this.createWrappedGiftCluster(s * 0.92);
+      gifts.position.set(0, 0, 0.62 * s);
+      grp.add(gifts);
+
+      grp.userData.twinkleMaterials = [
+        { mat: warmLightMat, base: 1.15, amp: 0.42, phase: 0 },
+        { mat: rubyLightMat, base: 0.85, amp: 0.38, phase: 2.1 },
+        { mat: starMat, base: 1.35, amp: 0.35, phase: 1.0 }
+      ];
+      return grp;
+    }
+
+    createChristmasWreath(radius = 0.78) {
+      const grp = new THREE.Group();
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x114228, roughness: 0.82 });
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.38, metalness: 0.1 });
+      const goldBulb = new THREE.MeshStandardMaterial({
+        color: 0xfffbeb,
+        emissive: 0xfde047,
+        emissiveIntensity: 1.05,
+        roughness: 0.2
+      });
+
+      const torus = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.24, 10, 24), ringMat);
+      grp.add(torus);
+
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.085, 8, 8), i % 2 === 0 ? goldBulb : ribMat);
+        b.position.set(Math.cos(a) * radius, Math.sin(a) * radius, radius * 0.22);
+        grp.add(b);
+      }
+
+      // 상단/하단 빨간 벨벳 리본
+      const bowCenter = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.28, radius * 0.24, radius * 0.22), ribMat);
+      bowCenter.position.set(0, -radius * 0.92, radius * 0.22);
+      const tailL = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.16, radius * 0.56, radius * 0.06), ribMat);
+      tailL.position.set(-radius * 0.16, -radius * 1.24, radius * 0.20);
+      tailL.rotation.z = 0.24;
+      const tailR = tailL.clone();
+      tailR.position.x = radius * 0.16;
+      tailR.rotation.z = -0.24;
+      grp.add(bowCenter, tailL, tailR);
+      return grp;
+    }
+
+    createFestiveGarland(width = 6.0, sag = 0.36) {
+      const grp = new THREE.Group();
+      const pts = [];
+      const steps = 12;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = (t - 0.5) * width;
+        const y = -Math.sin(t * Math.PI) * sag;
+        pts.push(new THREE.Vector3(x, y, 0));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 18, 0.13, 7, false),
+        new THREE.MeshStandardMaterial({ color: 0x114228, roughness: 0.84 })
+      );
+      grp.add(tube);
+
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfffbeb,
+        emissive: 0xfde047,
+        emissiveIntensity: 1.1,
+        roughness: 0.2
+      });
+      const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.2, metalness: 0.7 });
+      const bulbGeo = new THREE.SphereGeometry(0.055, 8, 8);
+      for (let i = 0; i <= steps; i++) {
+        const p = pts[i];
+        const b = new THREE.Mesh(bulbGeo, i % 3 === 1 ? redMat : bulbMat);
+        b.position.set(p.x, p.y - 0.08, 0.10);
+        grp.add(b);
+      }
+      return grp;
+    }
+
+    createPoinsettiaPlanter(scale = 1.0) {
+      const grp = new THREE.Group();
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.21, 0.36, 14),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      pot.position.y = 0.18;
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7, side: THREE.DoubleSide });
+      const petalMat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0x7f1d1d,
+        emissiveIntensity: 0.18,
+        roughness: 0.45,
+        side: THREE.DoubleSide
+      });
+      const goldCenter = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.4 })
+      );
+      goldCenter.position.y = 0.56;
+      grp.add(pot, goldCenter);
+
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.18, 6), leafMat);
+        leaf.scale.set(0.6, 1.35, 1);
+        leaf.position.set(Math.cos(a) * 0.18, 0.40, Math.sin(a) * 0.18);
+        leaf.rotation.x = Math.PI / 2 - 0.35;
+        leaf.rotation.z = -a;
+        grp.add(leaf);
+
+        const petal = new THREE.Mesh(new THREE.CircleGeometry(0.15, 6), petalMat);
+        petal.scale.set(0.55, 1.3, 1);
+        petal.position.set(Math.cos(a + 0.3) * 0.13, 0.51, Math.sin(a + 0.3) * 0.13);
+        petal.rotation.x = Math.PI / 2 - 0.25;
+        petal.rotation.z = -(a + 0.3);
+        grp.add(petal);
+      }
+      grp.scale.setScalar(scale);
+      return grp;
+    }
   }
 
   window.ArchitecturalPBR = ArchitecturalPBR;

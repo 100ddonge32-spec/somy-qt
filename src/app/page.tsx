@@ -8,6 +8,7 @@ import { getTodayCcm, CcmVideo, CCM_LIST } from "@/lib/ccm";
 import { getDailyPsalm, getRandomPsalm } from '@/lib/psalm-verses';
 import * as XLSX from 'xlsx';
 import FamilyTree from "@/components/FamilyTree";
+import ChristmasSnowOverlay from "@/components/ChristmasSnowOverlay";
 
 type View = "home" | "chat" | "qt" | "community" | "thanksgiving" | "counseling" | "qtManage" | "stats" | "statsManage" | "history" | "admin" | "ccm" | "sermon" | "sermonManage" | "guide" | "adminGuide" | "brandGuide" | "profile" | "memberSearch" | "book" | "pastorColumn" | "gallery" | "churchSettings" | "memberManage" | "pastoralInsightsManage" | "galleryManage" | "adminManage" | "dataReset" | "masterManage" | "onlineChapel" | "churchSchool";
 
@@ -2981,7 +2982,7 @@ export default function App() {
 
         const qs = new URLSearchParams({
             embedded: embedded ? "1" : "0",
-            v: "38",
+            v: "39",
             church_id: effectiveChurchId,
             church_name: effectiveChurchName,
             user_id: (user?.id || "").slice(0, 64),
@@ -10985,6 +10986,7 @@ export default function App() {
                     <div id="ccm-player-hidden-global"></div>
                 </div>
             </div>
+            {view !== "onlineChapel" && view !== "churchSchool" && <ChristmasSnowOverlay />}
             {renderContent()}
 
             {/* 좋아요 명단 모달 (통합) */}

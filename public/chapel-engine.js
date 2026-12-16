@@ -1147,6 +1147,7 @@
       this.rooftopSeasonMode = 'auto';
       this.oceanMesh = null;
       this.weatherSystem = null;
+      this.christmasTwinkles = [];
 
       this.cameraMode = 'follow';
       this.camYaw = 0;
@@ -1671,6 +1672,7 @@
       this.candleGroup = null;
       this.oceanMesh = null;
       this.weatherSystem = null;
+      this.christmasTwinkles = [];
 
       // 이전 공간 오브젝트 및 GPU 지오메트리/재질 안전 폐기 (메모리 누수로 인한 모바일 튕김 원천 차단)
       this._disposeGroup(this.roomGroup);
@@ -2078,6 +2080,47 @@
       const palmPlant = this.pbr.createPottedPlant(1.55);
       palmPlant.position.set(24.8, 0, -17.2);
       this.roomGroup.add(pulpit, subPulpit, piano, palmPlant);
+
+      // 🎄 대성전 성단 좌우 대형 성탄 트리 + 포인세티아 + 성단 전면 갈란드 + 출입구 리스
+      [-15.8, 15.8].forEach((tx, idx) => {
+        const tree = this.pbr.createChristmasTree(5.0, false);
+        tree.position.set(tx, 0.92, -17.6);
+        tree.rotation.y = idx === 0 ? 0.25 : -0.25;
+        this.roomGroup.add(tree);
+        if (tree.userData && tree.userData.twinkleMaterials) {
+          this.christmasTwinkles.push(...tree.userData.twinkleMaterials);
+        }
+      });
+
+      [-1.45, 1.45].forEach((px) => {
+        const poinsettia = this.pbr.createPoinsettiaPlanter(1.15);
+        poinsettia.position.set(px, 0.92, -16.15);
+        this.roomGroup.add(poinsettia);
+      });
+
+      [-12.5, -4.2, 4.2, 12.5].forEach((gx) => {
+        const garland = this.pbr.createFestiveGarland(7.8, 0.34);
+        garland.position.set(gx, 0.88, -15.44);
+        this.roomGroup.add(garland);
+      });
+
+      [[-9.5, 5.2, 28.48], [9.5, 5.2, 28.48]].forEach(([wx, wy, wz]) => {
+        const wreath = this.pbr.createChristmasWreath(0.68);
+        wreath.position.set(wx, wy, wz);
+        wreath.rotation.y = Math.PI;
+        this.roomGroup.add(wreath);
+      });
+
+      this.interactables.push({
+        id: 'sanctuary-xmas-tree',
+        type: 'christmas_tree',
+        label: '🎄 성탄 트리 앞에서 성탄 축복 인사 나누기',
+        x: -14.8,
+        y: 0,
+        z: -13.4,
+        radius: 3.0,
+        mesh: pulpit
+      });
 
       // 성단 앞 벨벳 무릎기도 레일 & 기도 등불 봉헌대
       const kneelCushion = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 1.0), redAisleMat);
@@ -3055,6 +3098,80 @@
         tree.position.set(tx, 0, tz);
         this.roomGroup.add(tree);
       });
+
+      // 🎄 앞마당 크리스마스 트리 3그루 + 성탄 리스/갈란드 + 카페 적설 + 부드럽게 내리는 겨울 눈송이
+      const snowCapMat = this.pbr.snowDriftMaterial();
+      const cafeSnowRoof = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.09, 5.3), snowCapMat);
+      cafeSnowRoof.position.set(-14.5, 3.96, -9);
+      this.roomGroup.add(cafeSnowRoof);
+
+      // 대성전 계단 좌우 대형 눈 덮인 크리스마스 트리
+      [-9.6, 9.6].forEach((tx, idx) => {
+        const xmasTree = this.pbr.createChristmasTree(6.0, true);
+        xmasTree.position.set(tx, 0, -14.2);
+        xmasTree.rotation.y = idx === 0 ? 0.3 : -0.3;
+        this.roomGroup.add(xmasTree);
+        if (xmasTree.userData && xmasTree.userData.twinkleMaterials) {
+          this.christmasTwinkles.push(...xmasTree.userData.twinkleMaterials);
+        }
+      });
+
+      // 앞마당 광장 포토존 크리스마스 트리
+      const plazaTree = this.pbr.createChristmasTree(4.9, true);
+      plazaTree.position.set(-9.6, 0, 10.2);
+      plazaTree.rotation.y = 0.45;
+      this.roomGroup.add(plazaTree);
+      if (plazaTree.userData && plazaTree.userData.twinkleMaterials) {
+        this.christmasTwinkles.push(...plazaTree.userData.twinkleMaterials);
+      }
+      this.interactables.push({
+        id: 'garden-xmas-tree',
+        type: 'christmas_tree',
+        label: '🎄 크리스마스 트리 점등 & 축복 인사',
+        x: -9.6,
+        y: 0,
+        z: 12.2,
+        radius: 3.0,
+        mesh: plazaTree
+      });
+
+      // 정문·카페 성탄 갈란드 & 리스
+      const mainEntranceGarland = this.pbr.createFestiveGarland(6.2, 0.42);
+      mainEntranceGarland.position.set(0, 5.35, -24.35);
+      const cafeGarland = this.pbr.createFestiveGarland(6.8, 0.30);
+      cafeGarland.position.set(-14.5, 3.72, -6.32);
+      const mainDoorWreath = this.pbr.createChristmasWreath(0.75);
+      mainDoorWreath.position.set(0, 3.1, -24.40);
+      this.roomGroup.add(mainEntranceGarland, cafeGarland, mainDoorWreath);
+
+      // 앞마당 전역 3D 겨울 눈송이 파티클
+      const gSnowCount = this.isMobile ? 140 : 420;
+      const gSnowGeo = new THREE.BufferGeometry();
+      const gSnowPos = new Float32Array(gSnowCount * 3);
+      const gSnowSeeds = new Float32Array(gSnowCount);
+      for (let i = 0; i < gSnowCount; i++) {
+        gSnowPos[i * 3] = (Math.random() - 0.5) * 66;
+        gSnowPos[i * 3 + 1] = Math.random() * 26;
+        gSnowPos[i * 3 + 2] = -28 + Math.random() * 56;
+        gSnowSeeds[i] = Math.random() * Math.PI * 2;
+      }
+      gSnowGeo.setAttribute('position', new THREE.BufferAttribute(gSnowPos, 3));
+      const gSnowMat = new THREE.PointsMaterial({
+        map: this.pbr.weatherParticleTexture('snow'),
+        size: 0.24,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      });
+      const gSnowPoints = new THREE.Points(gSnowGeo, gSnowMat);
+      this.roomGroup.add(gSnowPoints);
+      this.weatherSystem = {
+        points: gSnowPoints,
+        seeds: gSnowSeeds,
+        kind: 'snow',
+        fallSpeed: 1.9,
+        driftAmp: 1.05
+      };
     }
 
     _buildRooftop() {
@@ -3614,6 +3731,16 @@
         if (av.bubbleTimer > 0) {
           av.bubbleTimer -= dt;
           if (av.bubbleTimer <= 0) av.bubbleEl.classList.add('hidden');
+        }
+      }
+
+      // 크리스마스 트리 꼬마전구·별 반짝임 애니메이션
+      if (this.christmasTwinkles && this.christmasTwinkles.length > 0) {
+        for (let i = 0; i < this.christmasTwinkles.length; i++) {
+          const tw = this.christmasTwinkles[i];
+          if (tw && tw.mat) {
+            tw.mat.emissiveIntensity = tw.base + Math.sin(elapsed * 2.4 + tw.phase + i * 0.4) * tw.amp;
+          }
         }
       }
 
