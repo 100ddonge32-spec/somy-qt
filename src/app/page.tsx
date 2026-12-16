@@ -9,6 +9,7 @@ import { getDailyPsalm, getRandomPsalm } from '@/lib/psalm-verses';
 import * as XLSX from 'xlsx';
 import FamilyTree from "@/components/FamilyTree";
 import ChristmasSnowOverlay from "@/components/ChristmasSnowOverlay";
+import HomeChristmasHud from "@/components/HomeChristmasHud";
 
 type View = "home" | "chat" | "qt" | "community" | "thanksgiving" | "counseling" | "qtManage" | "stats" | "statsManage" | "history" | "admin" | "ccm" | "sermon" | "sermonManage" | "guide" | "adminGuide" | "brandGuide" | "profile" | "memberSearch" | "book" | "pastorColumn" | "gallery" | "churchSettings" | "memberManage" | "pastoralInsightsManage" | "galleryManage" | "adminManage" | "dataReset" | "masterManage" | "onlineChapel" | "churchSchool";
 
@@ -4376,7 +4377,7 @@ export default function App() {
                         )}
                     </div >
 
-                    <div style={{ padding: '0 20px 40px 20px', width: '100%', maxWidth: '360px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
+                    <div style={{ padding: '0 20px 86px 20px', width: '100%', maxWidth: '360px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
                         <button onClick={() => setView('guide')} style={{
                             width: "100%", padding: "10px",
                             background: "linear-gradient(135deg, #F9F7F2 0%, #F4F0E6 100%)",
@@ -10987,6 +10988,7 @@ export default function App() {
                 </div>
             </div>
             {view !== "onlineChapel" && view !== "churchSchool" && <ChristmasSnowOverlay />}
+            {view === "home" && !showWelcome && !isCheckingAuth && !showBirthdayPopup && <HomeChristmasHud />}
             {renderContent()}
 
             {/* 좋아요 명단 모달 (통합) */}
