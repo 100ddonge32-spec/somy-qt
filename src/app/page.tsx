@@ -263,7 +263,8 @@ const EventPosterPopup = ({ imageUrl, onClose }: { imageUrl: string, onClose: ()
     );
 };
 
-const StatsView = ({ memberList }: { memberList: any[] }) => {
+const StatsView = ({ memberList, householdStats }: { memberList: any[]; householdStats?: any }) => {
+    const [showHouseholds, setShowHouseholds] = useState(false);
     // Gender Calculation
     const maleCount = memberList.filter(m => m.gender === '남' || m.gender === '남성').length;
     const femaleCount = memberList.filter(m => m.gender === '여' || m.gender === '여성').length;
@@ -309,11 +310,75 @@ const StatsView = ({ memberList }: { memberList: any[] }) => {
 
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            {/* Summary Card */}
-            <div style={{ background: 'linear-gradient(135deg, #333 0%, #555 100%)', padding: '22px', borderRadius: '22px', color: 'white', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-                <div style={{ fontSize: '13px', opacity: 0.8, marginBottom: '4px' }}>전체 등록 성도</div>
-                <div style={{ fontSize: '28px', fontWeight: 900 }}>{memberList.length} <span style={{ fontSize: '16px', fontWeight: 600 }}>명</span></div>
+            {/* Summary Card: 전체 등록 성도 + 등록 가정 수 */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div style={{ background: 'linear-gradient(135deg, #333 0%, #555 100%)', padding: '20px 18px', borderRadius: '22px', color: 'white', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
+                    <div style={{ fontSize: '12px', opacity: 0.85, marginBottom: '4px', fontWeight: 600 }}>전체 등록 성도</div>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>{memberList.length} <span style={{ fontSize: '15px', fontWeight: 600 }}>명</span></div>
+                </div>
+                <div style={{ background: 'linear-gradient(135deg, #8B6B38 0%, #C59B38 100%)', padding: '20px 18px', borderRadius: '22px', color: 'white', boxShadow: '0 10px 20px rgba(139,107,56,0.18)' }}>
+                    <div style={{ fontSize: '12px', opacity: 0.9, marginBottom: '4px', fontWeight: 700 }}>🏠 등록 가정 수</div>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>
+                        {householdStats?.totalHouseholds ?? '-'} <span style={{ fontSize: '15px', fontWeight: 600 }}>가정</span>
+                    </div>
+                    {householdStats && (
+                        <div style={{ fontSize: '10px', opacity: 0.92, marginTop: '4px', fontWeight: 600 }}>
+                            가족 {householdStats.multiMemberHouseholds}가정 · 1인/미연결 {householdStats.singleHouseholds}가정
+                        </div>
+                    )}
+                </div>
             </div>
+
+            {/* 가정별 세대 현황 펼치기 */}
+            {householdStats && Array.isArray(householdStats.households) && householdStats.households.length > 0 && (
+                <div style={{ background: '#FFFDF8', padding: '18px 20px', borderRadius: '20px', border: '1px solid #EFE3C8', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
+                    <button
+                        type="button"
+                        onClick={() => setShowHouseholds(prev => !prev)}
+                        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
+                    >
+                        <div>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#5D4037', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <span>👨‍👩‍👧‍👦</span> 가정별 구성 현황
+                                <span style={{ fontSize: '11px', background: '#FEF3C7', color: '#92400E', padding: '2px 8px', borderRadius: '999px', fontWeight: 800 }}>
+                                    총 {householdStats.totalHouseholds}가정
+                                </span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#8D6E63', marginTop: '3px' }}>
+                                가족관계(가계도) 및 동일 주소 기준으로 자동 집계됩니다
+                            </div>
+                        </div>
+                        <span style={{ fontSize: '12px', fontWeight: 800, color: '#8B6B38', whiteSpace: 'nowrap' }}>
+                            {showHouseholds ? '접기 ▲' : '명단 보기 ▼'}
+                        </span>
+                    </button>
+
+                    {showHouseholds && (
+                        <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '300px', overflowY: 'auto', paddingRight: '2px' }}>
+                            {householdStats.households.map((h: any, idx: number) => (
+                                <div key={idx} style={{ background: 'white', borderRadius: '14px', padding: '10px 14px', border: h.memberCount >= 2 ? '1px solid #FDE68A' : '1px solid #F1F1F1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#333', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                            <span>{h.repName} 가정</span>
+                                            <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '999px', background: h.memberCount >= 2 ? '#FEF3C7' : '#F3F4F6', color: h.memberCount >= 2 ? '#92400E' : '#6B7280', fontWeight: 800 }}>
+                                                {h.memberCount}명
+                                            </span>
+                                        </div>
+                                        <div style={{ fontSize: '11.5px', color: '#555', marginTop: '3px', wordBreak: 'keep-all' }}>
+                                            {h.members.join(' · ')}
+                                        </div>
+                                        {h.address && (
+                                            <div style={{ fontSize: '10px', color: '#999', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                📍 {h.address}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
 
             {/* Gender Chart */}
             <div style={{ background: 'white', padding: '20px', borderRadius: '20px', border: '1px solid #EEE', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
@@ -416,6 +481,7 @@ export default function App() {
     const [chapelIframeReady, setChapelIframeReady] = useState(false);
     const [chapelTimedOut, setChapelTimedOut] = useState(false);
     const [memberList, setMemberList] = useState<any[]>([]); // ✅ 성도 목록
+    const [householdStats, setHouseholdStats] = useState<any>(null); // ✅ 성도 가정(세대) 통계
     const [statsTab, setStatsTab] = useState<"activity" | "demographics">("activity"); // ✅ 관리자 통계 탭
     const [showAllRankings, setShowAllRankings] = useState(false); // ✅ 출석/완주 랭킹 더보기 여부
 
@@ -7251,6 +7317,10 @@ export default function App() {
                                     const mData = await mRes.json();
                                     if (Array.isArray(mData)) setMemberList(mData);
 
+                                    const hRes = await fetch(`/api/admin?action=get_household_stats&church_id=${churchId}&t=${Date.now()}`);
+                                    const hData = await hRes.json();
+                                    if (hData && typeof hData.totalHouseholds === 'number') setHouseholdStats(hData);
+
                                     const res = await fetch(`/api/stats?church_id=${churchId || 'jesus-in'}&t=${Date.now()}`);
                                     const data = await res.json();
                                     if (data) setStats(data);
@@ -8068,9 +8138,16 @@ export default function App() {
                                         <div style={{ fontSize: '10px', color: '#4CAF50', marginTop: '4px' }}>실시간 집계</div>
                                     </div>
                                     <div style={{ background: 'white', padding: '20px 16px', borderRadius: '24px', border: '1px solid #EEE', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
-                                        <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px', fontWeight: 700 }}>정식 등록 성도</div>
-                                        <div style={{ fontSize: '24px', fontWeight: 900, color: '#1565C0' }}>{stats?.totalMembers || 0}명</div>
-                                        <div style={{ fontSize: '10px', color: '#2196F3', marginTop: '4px' }}>교회 소속 기준</div>
+                                        <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px', fontWeight: 700 }}>정식 등록 성도 · 가정</div>
+                                        <div style={{ fontSize: '22px', fontWeight: 900, color: '#1565C0' }}>
+                                            {stats?.totalMembers || 0}명
+                                            <span style={{ fontSize: '14px', fontWeight: 800, color: '#8B6B38', marginLeft: '6px' }}>
+                                                / {householdStats?.totalHouseholds ?? '-'}가정
+                                            </span>
+                                        </div>
+                                        <div style={{ fontSize: '10px', color: '#2196F3', marginTop: '4px' }}>
+                                            {householdStats ? `가족 ${householdStats.multiMemberHouseholds}가정 · 1인 ${householdStats.singleHouseholds}` : '교회 소속 기준'}
+                                        </div>
                                     </div>
                                     <div style={{ background: 'white', padding: '20px 16px', borderRadius: '24px', border: '1px solid #EEE', textAlign: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.02)' }}>
                                         <div style={{ fontSize: '11px', color: '#999', marginBottom: '6px', fontWeight: 700 }}>오늘 참여</div>
@@ -8247,7 +8324,7 @@ export default function App() {
                                     <div style={{ fontSize: '15px', fontWeight: 900, color: '#333', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <span style={{ fontSize: '20px' }}>📊</span> 성도 구성 통계
                                     </div>
-                                    <StatsView memberList={memberList} />
+                                    <StatsView memberList={memberList} householdStats={householdStats} />
                                 </div>
                             </div>
                         )}
@@ -11073,9 +11150,14 @@ export default function App() {
                                         setAdminTab('stats');
                                         setIsAdminsLoading(true);
                                         try {
-                                            const res = await fetch(`/api/stats?church_id=${churchId || 'jesus-in'}&t=${Date.now()}`);
+                                            const [res, hRes] = await Promise.all([
+                                                fetch(`/api/stats?church_id=${churchId || 'jesus-in'}&t=${Date.now()}`),
+                                                fetch(`/api/admin?action=get_household_stats&church_id=${churchId || 'jesus-in'}&t=${Date.now()}`)
+                                            ]);
                                             const data = await res.json();
                                             if (data) setStats(data);
+                                            const hData = await hRes.json();
+                                            if (hData && typeof hData.totalHouseholds === 'number') setHouseholdStats(hData);
                                         } catch (e) { }
                                         setIsAdminsLoading(false);
                                     }} style={{ flex: '0 0 auto', padding: '8px 12px', border: 'none', borderRadius: '8px', fontSize: '11px', fontWeight: 600, background: adminTab === 'stats' ? 'white' : 'transparent', boxShadow: adminTab === 'stats' ? '0 2px 4px rgba(0,0,0,0.05)' : 'none', cursor: 'pointer', color: adminTab === 'stats' ? '#333' : '#777', whiteSpace: 'nowrap' }}>📊 통계</button>
@@ -11307,7 +11389,7 @@ export default function App() {
                                             <div style={{ fontSize: '15px', fontWeight: 900, color: '#333', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                 <span style={{ fontSize: '20px' }}>📊</span> 성도 구성 통계
                                             </div>
-                                            <StatsView memberList={memberList} />
+                                            <StatsView memberList={memberList} householdStats={householdStats} />
                                         </div>
 
                                         {/* (2) 큐티 활동 & 완주 랭킹 */}

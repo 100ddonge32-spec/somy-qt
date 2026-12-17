@@ -146,6 +146,177 @@ export async function GET(req: NextRequest) {
             return NextResponse.json(filteredMembers);
         }
 
+        // [2-2] 성도 가정(세대) 수 및 가정별 구성 집계 (가족관계 + 동일 주소 기반)
+        if (action === 'get_household_stats') {
+            if (!churchId) return NextResponse.json({ error: 'Church ID required' }, { status: 400 });
+            if (churchId === 'somy-main') {
+                return NextResponse.json({
+                    totalMembers: 0,
+                    totalHouseholds: 0,
+                    multiMemberHouseholds: 0,
+                    singleHouseholds: 0,
+                    households: [],
+                });
+            }
+
+            let allMembers: any[] = [];
+            let batchPage = 0;
+            const batchSize = 1000;
+            while (true) {
+                const { data: batch, error } = await supabaseAdmin
+                    .from('profiles')
+                    .select('id, full_name, address, phone, birthdate, is_approved')
+                    .eq('church_id', churchId)
+                    .range(batchPage * batchSize, (batchPage + 1) * batchSize - 1);
+                if (error) throw error;
+                if (!batch || batch.length === 0) break;
+                allMembers = [...allMembers, ...batch];
+                if (batch.length < batchSize) break;
+                batchPage++;
+            }
+
+            const members = allMembers.filter(m => {
+                const isGhost = (m.full_name === '성도' || m.full_name === '이름 없음') && !m.phone;
+                return !isGhost || m.is_approved;
+            });
+
+            const { data: relRows } = await supabaseAdmin
+                .from('member_relationships')
+                .select('member_id, relative_id, relationship_type')
+                .eq('church_id', churchId);
+
+            const normalizeAddress = (raw?: string | null) => {
+                if (!raw) return '';
+                let s = String(raw).trim();
+                s = s.replace(/(\d+)\s*동\s*(\d+)\s*호/g, '$1-$2');
+                s = s.replace(/\(([^)]*)\)/g, (_, inner) => (/\d+-\d+/.test(inner) ? inner : ''));
+                s = s.replace(/\s+/g, '');
+                s = s.replace(
+                    /^(경상남도|경산남도|경남|경상북도|경북|부산광역시|부산시|부산|서울특별시|서울시|서울|경기도|경기|인천광역시|인천시|인천|울산광역시|울산시|울산|대구광역시|대구시|대구|대전광역시|대전시|대전|광주광역시|광주시|광주|충청남도|충남|충청북도|충북|전라남도|전남|전라북도|전북|강원특별자치도|강원도|강원|제주특별자치도|제주)/,
+                    ''
+                );
+                return s.toLowerCase();
+            };
+
+            const isSameResidence = (addrA?: string | null, addrB?: string | null) => {
+                const nA = normalizeAddress(addrA);
+                const nB = normalizeAddress(addrB);
+                if (!nA || !nB) return true;
+                if (nA === nB) return true;
+                const uA = nA.match(/(\d+-\d+)$/);
+                const uB = nB.match(/(\d+-\d+)$/);
+                if (uA && uB && uA[1] === uB[1] && nA.slice(0, 5) === nB.slice(0, 5)) {
+                    return true;
+                }
+                return false;
+            };
+
+            const memberIds = new Set(members.map(m => m.id));
+            const byId = new Map<string, any>(members.map(m => [m.id, m]));
+            const parent = new Map<string, string>();
+            members.forEach(m => parent.set(m.id, m.id));
+
+            const find = (x: string): string => {
+                let cur = x;
+                while (parent.get(cur) !== cur) {
+                    const p = parent.get(cur)!;
+                    parent.set(cur, parent.get(p)!);
+                    cur = p;
+                }
+                return cur;
+            };
+            const union = (a: string, b: string) => {
+                const ra = find(a);
+                const rb = find(b);
+                if (ra !== rb) parent.set(ra, rb);
+            };
+
+            // 1. 동일 주소 기반 세대 묶기
+            const addrEntries: { id: string; norm: string; raw: string }[] = [];
+            for (const m of members) {
+                const norm = normalizeAddress(m.address);
+                if (norm.length >= 6) {
+                    const matched = addrEntries.find(e => e.norm === norm || isSameResidence(e.raw, m.address));
+                    if (matched) union(m.id, matched.id);
+                    else addrEntries.push({ id: m.id, norm, raw: m.address });
+                }
+            }
+
+            // 2. 배우자(spouse) 관계 묶기
+            const rels = Array.isArray(relRows) ? relRows : [];
+            const hasSpouse = new Set<string>();
+            for (const r of rels) {
+                if (r.relationship_type === 'spouse' && memberIds.has(r.member_id) && memberIds.has(r.relative_id)) {
+                    hasSpouse.add(r.member_id);
+                    hasSpouse.add(r.relative_id);
+                    union(r.member_id, r.relative_id);
+                }
+            }
+
+            // 3. 부모-자녀 / 형제자매 (별도 혼인·타지역 분가 가정은 분리)
+            for (const r of rels) {
+                const { member_id: a, relative_id: b, relationship_type: t } = r;
+                if (!memberIds.has(a) || !memberIds.has(b)) continue;
+                const memA = byId.get(a);
+                const memB = byId.get(b);
+
+                if (t === 'father' || t === 'mother' || t === 'child') {
+                    const childId = t === 'child' ? b : a;
+                    const parentId = t === 'child' ? a : b;
+                    const addrC = (byId.get(childId)?.address || '').trim();
+                    const addrP = (byId.get(parentId)?.address || '').trim();
+                    if (addrC && addrP && !isSameResidence(addrC, addrP)) continue;
+                    if (hasSpouse.has(childId) && find(childId) !== find(parentId)) {
+                        if (!(addrC && addrP && isSameResidence(addrC, addrP))) continue;
+                    }
+                    union(a, b);
+                } else if (t === 'sibling') {
+                    const addrA = (memA?.address || '').trim();
+                    const addrB = (memB?.address || '').trim();
+                    if (addrA && addrB && !isSameResidence(addrA, addrB)) continue;
+                    if ((hasSpouse.has(a) || hasSpouse.has(b)) && !(addrA && addrB && isSameResidence(addrA, addrB))) continue;
+                    union(a, b);
+                }
+            }
+
+            const clusterMap = new Map<string, any[]>();
+            for (const m of members) {
+                const root = find(m.id);
+                const list = clusterMap.get(root) || [];
+                list.push(m);
+                clusterMap.set(root, list);
+            }
+
+            const households = Array.from(clusterMap.values())
+                .map(group => {
+                    const sorted = [...group].sort((x, y) => {
+                        const bx = x.birthdate || '9999-99-99';
+                        const by = y.birthdate || '9999-99-99';
+                        if (bx !== by) return bx.localeCompare(by);
+                        return String(x.full_name || '').localeCompare(String(y.full_name || ''), 'ko');
+                    });
+                    const addrItem = sorted.find(x => (x.address || '').trim());
+                    return {
+                        repName: sorted[0]?.full_name || '성도',
+                        memberCount: sorted.length,
+                        members: sorted.map(x => x.full_name || '성도'),
+                        address: addrItem ? String(addrItem.address).trim() : '',
+                    };
+                })
+                .sort((a, b) => b.memberCount - a.memberCount || a.repName.localeCompare(b.repName, 'ko'));
+
+            const multiMemberHouseholds = households.filter(h => h.memberCount >= 2).length;
+            const singleHouseholds = households.filter(h => h.memberCount === 1).length;
+
+            return NextResponse.json({
+                totalMembers: members.length,
+                totalHouseholds: households.length,
+                multiMemberHouseholds,
+                singleHouseholds,
+                households,
+            });
+        }
+
         // [3] 교회별 통계 (등록된 교회 기준)
         if (action === 'get_church_stats') {
             console.log(`[Admin API] action=get_church_stats triggered by ${searchParams.get('requester_id') || 'unknown'}`);
