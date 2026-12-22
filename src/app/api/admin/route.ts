@@ -464,6 +464,7 @@ export async function GET(req: NextRequest) {
                 .from('activity_logs')
                 .select('*')
                 .eq('church_id', churchId || 'jesus-in')
+                .neq('activity_type', 'BIRTHDAY_WISH')
                 .order('created_at', { ascending: false })
                 .limit(100);
 
@@ -1142,9 +1143,9 @@ export async function POST(req: NextRequest) {
             const { user_id, update_data } = body;
             const safeUpdateData = { ...update_data };
 
-            // 1. DB에 없는 필드 제거
+            // 1. 음력 생일 여부 boolean 정규화
             if ('is_birthdate_lunar' in safeUpdateData) {
-                delete (safeUpdateData as any).is_birthdate_lunar;
+                safeUpdateData.is_birthdate_lunar = Boolean(safeUpdateData.is_birthdate_lunar);
             }
 
             // [추가] id 필드가 포함된 경우 업데이트 시 오류 방지

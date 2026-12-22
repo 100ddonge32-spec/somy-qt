@@ -10,6 +10,8 @@ import * as XLSX from 'xlsx';
 import FamilyTree from "@/components/FamilyTree";
 import ChristmasSnowOverlay from "@/components/ChristmasSnowOverlay";
 import HomeChristmasHud from "@/components/HomeChristmasHud";
+import BirthdayCelebrationModal from "@/components/BirthdayCelebrationModal";
+import { getKstTodayString, isMemberBirthdayToday } from "@/lib/lunar";
 
 type View = "home" | "chat" | "qt" | "community" | "thanksgiving" | "counseling" | "qtManage" | "stats" | "statsManage" | "history" | "admin" | "ccm" | "sermon" | "sermonManage" | "guide" | "adminGuide" | "brandGuide" | "profile" | "memberSearch" | "book" | "pastorColumn" | "gallery" | "churchSettings" | "memberManage" | "pastoralInsightsManage" | "galleryManage" | "adminManage" | "dataReset" | "masterManage" | "onlineChapel" | "churchSchool";
 
@@ -32,14 +34,6 @@ const QT_DATA = {
     interpretation: DEFAULT_PSALM.interpretation,
     questions: DEFAULT_PSALM.questions,
     prayer: DEFAULT_PSALM.prayer,
-};
-
-const getLunarTodayMMDD = () => {
-    try {
-        const parts = new Intl.DateTimeFormat('ko-KR-u-ca-chinese', { month: '2-digit', day: '2-digit' }).format(new Date()).match(/\d+/g);
-        if (parts && parts.length >= 2) return `${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
-    } catch (e) { }
-    return null;
 };
 
 // 🖼️ [트래픽 절감 핵심] 클라이언트 측 이미지 압축 유틸리티 함수
@@ -1608,25 +1602,30 @@ export default function App() {
 
             pollLoopCount++;
 
-            // [생일 팝업 로직 복구]
+            // [생일 팝업 로직 - 양력/음력 정밀 판별]
             if (memberList.length > 0) {
-                const kstNow = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
-                const kstToday = kstNow.toISOString().slice(0, 10);
-                const todaySolarMMDD = kstToday.slice(5, 10);
-                const todayLunarMMDD = typeof getLunarTodayMMDD === 'function' ? getLunarTodayMMDD() : null;
-                const bMembers = memberList.filter(m => {
-                    if (!m?.birthdate) return false;
-                    const bd = String(m.birthdate).slice(5, 10);
-                    return m.is_birthdate_lunar ? (todayLunarMMDD && bd === todayLunarMMDD) : bd === todaySolarMMDD;
-                });
+                const kstToday = getKstTodayString();
+                const bMembers = memberList.filter(m => isMemberBirthdayToday(m));
+
+                // 오늘 하루 안보기를 눌렀더라도 오늘의 생일자 목록은 항상 유지해 알림/배너에서 축하 가능하도록 함
+                if (bMembers.length > 0) {
+                    setTodayBirthdayMembers(bMembers);
+                } else {
+                    setTodayBirthdayMembers([]);
+                }
 
                 // 오늘 하루 안보기 체크
                 const hideDate = typeof window !== 'undefined' ? localStorage.getItem('somy_hide_birthday_date') : null;
+                const openByPush = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('birthday') === '1';
 
-                if (bMembers.length > 0 && kstToday !== birthdayPopupRef.current && hideDate !== kstToday) {
-                    setTodayBirthdayMembers(bMembers);
+                if (bMembers.length > 0 && ((kstToday !== birthdayPopupRef.current && hideDate !== kstToday) || openByPush)) {
                     setShowBirthdayPopup(true);
                     birthdayPopupRef.current = kstToday;
+                    if (openByPush && typeof window !== 'undefined') {
+                        const url = new URL(window.location.href);
+                        url.searchParams.delete('birthday');
+                        window.history.replaceState({}, '', url.toString());
+                    }
                 }
             }
         };
@@ -3612,60 +3611,6 @@ export default function App() {
 
                     {/* 배경 음악 오디오 플레이어 (숨김) - 여기서 제거하고 하단 공통 영역으로 이동 */}
 
-                    {/* 생일 축하 팝업 모달 */}
-                    {showBirthdayPopup && todayBirthdayMembers.length > 0 && (
-                        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', zIndex: 5000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-                            <div style={{
-                                background: 'white', width: '100%', maxWidth: '340px', borderRadius: '32px', padding: '30px 24px', textAlign: 'center',
-                                boxShadow: '0 20px 60px rgba(0,0,0,0.3)', position: 'relative', overflow: 'hidden', animation: 'scale-up 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-                            }}>
-                                {/* 배경 장식 */}
-                                <div style={{ position: 'absolute', top: '-20px', right: '-20px', fontSize: '60px', opacity: 0.1 }}>🎈</div>
-                                <div style={{ position: 'absolute', bottom: '-20px', left: '-20px', fontSize: '60px', opacity: 0.1 }}>🎁</div>
-
-                                <div style={{ fontSize: '50px', marginBottom: '20px', animation: 'bounce 2s infinite' }}>🎂</div>
-                                <h2 style={{ fontSize: '22px', fontWeight: 900, color: '#333', marginBottom: '10px' }}>생일을 축하합니다!</h2>
-                                <p style={{ fontSize: '15px', color: '#666', lineHeight: 1.6, marginBottom: '24px' }}>
-                                    오늘 우리 교회에 <br />
-                                    <span style={{ color: '#D4AF37', fontWeight: 900 }}>{todayBirthdayMembers.map(m => m.full_name).join(', ')}</span> 성도님의 <br />
-                                    기쁜 생일이 찾아왔어요! ✨
-                                </p>
-
-                                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '30px', flexWrap: 'wrap' }}>
-                                    {todayBirthdayMembers.map(m => (
-                                        <div key={m.id} style={{ width: '56px', height: '56px', borderRadius: '50%', border: '2px solid #D4AF37', padding: '2px', background: 'white' }}>
-                                            <img src={m.avatar_url || SOMY_IMG} alt={m.full_name} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <button
-                                    onClick={() => setShowBirthdayPopup(false)}
-                                    style={{
-                                        width: '100%', padding: '16px', background: 'linear-gradient(135deg, #333 0%, #000 100%)',
-                                        color: 'white', border: 'none', borderRadius: '18px', fontSize: '16px', fontWeight: 800,
-                                        cursor: 'pointer', boxShadow: '0 8px 15px rgba(0,0,0,0.2)'
-                                    }}>
-                                    축하하며 닫기
-                                </button>
-
-                                <button
-                                    onClick={() => {
-                                        const kstNow = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
-                                        const kstToday = kstNow.toISOString().slice(0, 10);
-                                        localStorage.setItem('somy_hide_birthday_date', kstToday);
-                                        setShowBirthdayPopup(false);
-                                    }}
-                                    style={{
-                                        marginTop: '16px', background: 'none', border: 'none', color: '#999', fontSize: '13px', 
-                                        textDecoration: 'underline', cursor: 'pointer', fontWeight: 500
-                                    }}>
-                                    오늘 하루 안보기
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
                     <div style={{ width: '100%', position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                         <a href={churchSettings.church_url} target="_blank" rel="noopener noreferrer" style={{
                             textDecoration: "none",
@@ -3848,6 +3793,42 @@ export default function App() {
                             </div>
                         ) : (
                             <>
+                                {/* 오늘의 생일 축하 배너 (생일자가 있을 때만 노출) */}
+                                {todayBirthdayMembers.length > 0 && (
+                                    <div
+                                        onClick={() => setShowBirthdayPopup(true)}
+                                        style={{
+                                            width: '100%',
+                                            marginBottom: '6px',
+                                            background: 'linear-gradient(135deg, #FFF9DB 0%, #FFF1B8 100%)',
+                                            border: '1.5px solid #EAD18A',
+                                            borderRadius: '20px',
+                                            padding: '13px 16px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: '10px',
+                                            cursor: 'pointer',
+                                            boxShadow: '0 6px 14px rgba(212, 175, 55, 0.14)',
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                            <span style={{ fontSize: '20px', flexShrink: 0 }}>🎂</span>
+                                            <div style={{ textAlign: 'left', minWidth: 0 }}>
+                                                <div style={{ fontSize: '13px', fontWeight: 800, color: '#7D5B12', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                    오늘 생일: {todayBirthdayMembers.map(m => m.is_birthdate_lunar ? `${m.full_name}(음력)` : m.full_name).join(', ')}
+                                                </div>
+                                                <div style={{ fontSize: '11px', color: '#9A7418', marginTop: '2px' }}>
+                                                    눌러서 따뜻한 생일 축하 메시지를 남겨보세요 💌
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span style={{ fontSize: '12px', fontWeight: 800, color: '#7D5B12', background: 'rgba(255,255,255,0.85)', padding: '6px 10px', borderRadius: '999px', flexShrink: 0 }}>
+                                            축하하기
+                                        </span>
+                                    </div>
+                                )}
+
                                 {/* 공지사항 영역 */}
                                 <div style={{ width: '100%', marginBottom: '6px' }}>
                                     <div
@@ -9614,7 +9595,26 @@ export default function App() {
         }
 
         if (view === "memberSearch") {
-            return <MemberSearchView churchId={churchId} setView={setView} baseFont={baseFont} isAdmin={isAdmin} isMainAdmin={isMainAdmin} isSuperAdmin={isSuperAdmin} user={user} allAdminList={allAdminList} onRefreshAdmins={fetchAllAdmins} isAdminsLoading={isAdminsLoading} />;
+            return (
+                <MemberSearchView
+                    churchId={churchId}
+                    setView={setView}
+                    baseFont={baseFont}
+                    isAdmin={isAdmin}
+                    isMainAdmin={isMainAdmin}
+                    isSuperAdmin={isSuperAdmin}
+                    user={user}
+                    allAdminList={allAdminList}
+                    onRefreshAdmins={fetchAllAdmins}
+                    isAdminsLoading={isAdminsLoading}
+                    onOpenBirthdayPopup={(members: any[]) => {
+                        if (Array.isArray(members) && members.length > 0) {
+                            setTodayBirthdayMembers(members);
+                        }
+                        setShowBirthdayPopup(true);
+                    }}
+                />
+            );
         }
 
         return null; // 모든 뷰에 해당하지 않을 때
@@ -9624,16 +9624,15 @@ export default function App() {
     const renderNotificationList = () => {
         if (!showNotiList) return null;
 
-        const kstBase = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
-        const todaySolarMMDD = kstBase.toISOString().slice(5, 10);
-        const todayLunarMMDD = typeof getLunarTodayMMDD === 'function' ? getLunarTodayMMDD() : null;
-        const birthdayMembers = memberList.filter(m => {
-            if (!m?.birthdate) return false;
-            const bd = String(m.birthdate).slice(5, 10);
-            return m.is_birthdate_lunar ? (todayLunarMMDD && bd === todayLunarMMDD) : bd === todaySolarMMDD;
-        });
+        const birthdayMembers = memberList.filter(m => isMemberBirthdayToday(m));
         const virtualBirthNotis = birthdayMembers.map(m => ({
-            id: `birth-${m.id}`, type: 'birthday', actor_name: m.full_name, avatar_url: m.avatar_url, created_at: new Date().toISOString(), is_read: false
+            id: `birth-${m.id}`,
+            type: 'birthday',
+            actor_name: m.full_name,
+            avatar_url: m.avatar_url,
+            is_lunar: Boolean(m.is_birthdate_lunar),
+            created_at: new Date().toISOString(),
+            is_read: false
         }));
         const filteredNotis = notifications.filter(n => {
             if (n.type === 'counseling_req' || n.type === 'counseling_user_reply') return isMainAdmin;
@@ -9664,10 +9663,21 @@ export default function App() {
                         ) : (
                             allNotis.map(n => (
                                 <div key={n.id} onClick={async () => {
-                                    if (n.type === 'birthday') { setShowNotiList(false); return; }
+                                    if (n.type === 'birthday') {
+                                        if (birthdayMembers.length > 0) setTodayBirthdayMembers(birthdayMembers);
+                                        setShowBirthdayPopup(true);
+                                        setShowNotiList(false);
+                                        return;
+                                    }
                                     if (!n.is_read) {
                                         await fetch('/api/notifications', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) });
                                         setNotifications(notifications.map(noti => noti.id === n.id ? { ...noti, is_read: true } : noti));
+                                    }
+                                    if (n.type === 'birthday_wish') {
+                                        if (birthdayMembers.length > 0) setTodayBirthdayMembers(birthdayMembers);
+                                        setShowBirthdayPopup(true);
+                                        setShowNotiList(false);
+                                        return;
                                     }
                                     try {
                                         if (['comment', 'community_post', 'community_like'].includes(n.type)) {
@@ -9680,14 +9690,15 @@ export default function App() {
                                     <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: n.is_read ? 'transparent' : '#FF3D00', marginTop: '5px', flexShrink: 0 }} />
                                     <div style={{ flex: 1 }}>
                                         <div style={{ fontSize: '13px', color: '#333', lineHeight: 1.5 }}>
-                                            {n.type === 'birthday' && <>🎂 오늘은 <strong>{n.resolved_name}</strong> 성도님의 생일입니다! 🎉</>}
+                                            {n.type === 'birthday' && <>🎂 오늘은 <strong>{n.resolved_name}</strong>{(n as any).is_lunar ? '(음력)' : ''} 성도님의 생일입니다! 눌러서 축하하기 🎉</>}
+                                            {n.type === 'birthday_wish' && <>💌 <strong>{n.resolved_name}</strong>님이 생일 축하 메시지를 남겼습니다! 🎂</>}
                                             {n.type === 'comment' && <><strong>{n.resolved_name}</strong>님이 은혜나눔에 댓글을 남기셨습니다.</>}
                                             {n.type === 'community_post' && <>✨ <strong>{n.resolved_name}</strong>님이 새로운 은혜를 나누셨습니다.</>}
                                             {n.type === 'counseling_req' && <>🙏 새로운 <strong>비밀 기도제목</strong>이 도착했습니다.</>}
                                             {n.type === 'counseling_user_reply' && <>💬 <strong>{n.resolved_name}</strong> 성도님이 기도글에 추가 답글을 남기셨습니다.</>}
                                             {n.type === 'counseling_reply' && <>🙏 <strong>목사님</strong>의 기도 답변이 도착했습니다. 확인해 보세요.</>}
                                             {n.type === 'counseling_public_req' && <>🙏 <strong>{n.resolved_name}</strong>님이 새로운 기도제목을 나누셨습니다.</>}
-                                            {(!['birthday', 'comment', 'community_post', 'counseling_req', 'counseling_user_reply', 'counseling_reply', 'counseling_public_req'].includes(n.type)) && <><strong>{n.resolved_name}</strong>님이 새로운 소식을 보내셨습니다.</>}
+                                            {(!['birthday', 'birthday_wish', 'comment', 'community_post', 'counseling_req', 'counseling_user_reply', 'counseling_reply', 'counseling_public_req'].includes(n.type)) && <><strong>{n.resolved_name}</strong>님이 새로운 소식을 보내셨습니다.</>}
                                         </div>
                                     </div>
                                 </div>
@@ -12024,6 +12035,21 @@ export default function App() {
             {renderAddMemberModal()}
             {renderMergeModal()}
             {renderNotificationList()}
+            <BirthdayCelebrationModal
+                isOpen={showBirthdayPopup}
+                onClose={() => setShowBirthdayPopup(false)}
+                onHideToday={() => {
+                    localStorage.setItem('somy_hide_birthday_date', getKstTodayString());
+                    setShowBirthdayPopup(false);
+                }}
+                birthdayMembers={todayBirthdayMembers}
+                churchId={churchId}
+                user={user}
+                senderName={profileName || user?.user_metadata?.full_name || user?.user_metadata?.name || '성도'}
+                senderAvatar={profileAvatar || user?.user_metadata?.avatar_url || null}
+                isAdmin={Boolean(isAdmin || isMainAdmin || isSuperAdmin)}
+                defaultAvatar={SOMY_IMG}
+            />
             {
                 (user || churchId === 'demo') && (
                     <>
@@ -13241,7 +13267,7 @@ function ProfileView({ user, supabase, setView, baseFont, allowMemberEdit, setPr
 }
 
 // 성도 검색/주소록 컴포넌트
-function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, isSuperAdmin, user, allAdminList, onRefreshAdmins, isAdminsLoading }: any) {
+function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, isSuperAdmin, user, allAdminList, onRefreshAdmins, isAdminsLoading, onOpenBirthdayPopup }: any) {
     const [searchTerm, setSearchTerm] = useState("");
     const [results, setResults] = useState([] as any[]);
     const [isSearching, setIsSearching] = useState(false);
@@ -13388,14 +13414,9 @@ function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, i
         });
     }, [filteredResults, adminFilter]);
 
-    // [최적화] 생일자 로직
+    // [최적화] 생일자 로직 (양력/음력 통합)
     const birthdayMembers = useMemo(() => {
-        const kstBase = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
-        const todaySolarMMDD = kstBase.toISOString().slice(5, 10);
-        return (finalResults || []).filter(m => {
-            if (!m || !m.birthdate) return false;
-            return m.birthdate.slice(5, 10) === todaySolarMMDD;
-        });
+        return (finalResults || []).filter(m => isMemberBirthdayToday(m));
     }, [finalResults]);
 
     const handleDelete = async () => {
@@ -13629,30 +13650,35 @@ function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, i
                 )}
 
                 {/* 오늘의 생일 알림 */}
-                {(() => {
-                    const kstBase = new Date(new Date().getTime() + (9 * 60 * 60 * 1000));
-                    const todaySolarMMDD = kstBase.toISOString().slice(5, 10);
-                    const todayLunarMMDD = getLunarTodayMMDD();
-                    const birthdayMembers = (finalResults || []).filter(m => {
-                        if (!m?.birthdate) return false;
-                        const bd = String(m.birthdate).slice(5, 10);
-                        return m.is_birthdate_lunar ? (todayLunarMMDD && bd === todayLunarMMDD) : bd === todaySolarMMDD;
-                    });
-                    if (birthdayMembers.length > 0) {
-                        return (
-                            <div style={{ background: 'linear-gradient(135deg, #FFF9C4 0%, #FFF59D 100%)', padding: '16px', borderRadius: '20px', marginBottom: '16px', border: '1px solid #FFF176', display: 'flex', alignItems: 'center', gap: '12px', boxShadow: '0 4px 15px rgba(255,235,59,0.2)' }}>
-                                <div style={{ fontSize: '24px' }}>🎉</div>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#856404' }}>오늘 생일인 성도님이 계세요!</div>
-                                    <div style={{ fontSize: '13px', color: '#666', marginTop: '2px' }}>
-                                        {birthdayMembers.map(m => m.full_name).join(', ')}님, 축하드립니다! 🎂
-                                    </div>
-                                </div>
+                {birthdayMembers.length > 0 && (
+                    <div style={{ background: 'linear-gradient(135deg, #FFF9C4 0%, #FFF59D 100%)', padding: '16px', borderRadius: '20px', marginBottom: '16px', border: '1px solid #FFF176', display: 'flex', alignItems: 'center', gap: '12px', boxShadow: '0 4px 15px rgba(255,235,59,0.2)' }}>
+                        <div style={{ fontSize: '24px' }}>🎉</div>
+                        <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: '14px', fontWeight: 800, color: '#856404' }}>오늘 생일인 성도님이 계세요!</div>
+                            <div style={{ fontSize: '13px', color: '#666', marginTop: '2px' }}>
+                                {birthdayMembers.map(m => m.is_birthdate_lunar ? `${m.full_name}(음력)` : m.full_name).join(', ')}님, 축하드립니다! 🎂
                             </div>
-                        );
-                    }
-                    return null;
-                })()}
+                        </div>
+                        {onOpenBirthdayPopup && (
+                            <button
+                                onClick={() => onOpenBirthdayPopup(birthdayMembers)}
+                                style={{
+                                    padding: '8px 12px',
+                                    background: '#856404',
+                                    color: 'white',
+                                    border: 'none',
+                                    borderRadius: '12px',
+                                    fontSize: '12px',
+                                    fontWeight: 800,
+                                    cursor: 'pointer',
+                                    whiteSpace: 'nowrap',
+                                }}
+                            >
+                                💌 축하 남기기
+                            </button>
+                        )}
+                    </div>
+                )}
 
                 {/* 성도 목록 리스트 */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
@@ -13768,7 +13794,12 @@ function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, i
                                         <input type="tel" value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', outline: 'none' }} />
                                     </div>
                                     <div>
-                                        <label style={{ fontSize: '12px', fontWeight: 800, color: '#B8924A', display: 'block', marginBottom: '4px' }}>생년월일 (YYYY-MM-DD)</label>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                            <label style={{ fontSize: '12px', fontWeight: 800, color: '#B8924A' }}>생년월일 (YYYY-MM-DD)</label>
+                                            <label style={{ fontSize: '11px', color: '#666', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                                                <input type="checkbox" checked={Boolean(editForm.is_birthdate_lunar)} onChange={e => setEditForm({ ...editForm, is_birthdate_lunar: e.target.checked })} /> 음력
+                                            </label>
+                                        </div>
                                         <input type="text" value={editForm.birthdate} onChange={e => setEditForm({ ...editForm, birthdate: e.target.value })} style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', outline: 'none' }} />
                                     </div>
                                     <div>
@@ -13825,7 +13856,12 @@ function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, i
                                             </div>
                                             <div style={{ borderTop: '1px solid #F0ECE4', paddingTop: '15px' }}>
                                                 <div style={{ fontSize: '12px', color: '#B8924A', fontWeight: 700 }}>생년월일</div>
-                                                <div style={{ fontSize: '16px', fontWeight: 600 }}>{selectedMember.birthdate || '미등록'}</div>
+                                                <div style={{ fontSize: '16px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                    <span>{selectedMember.birthdate || '미등록'}</span>
+                                                    {selectedMember.birthdate && selectedMember.is_birthdate_lunar && (
+                                                        <span style={{ fontSize: '11px', background: '#FFF4D6', color: '#9A7418', padding: '2px 7px', borderRadius: '999px', fontWeight: 800 }}>🌙 음력</span>
+                                                    )}
+                                                </div>
                                             </div>
                                             <div style={{ borderTop: '1px solid #F0ECE4', paddingTop: '15px' }}>
                                                 <div style={{ fontSize: '12px', color: '#B8924A', fontWeight: 700 }}>주소</div>
@@ -13847,6 +13883,7 @@ function MemberSearchView({ churchId, setView, baseFont, isAdmin, isMainAdmin, i
                                                             member_no: selectedMember.member_no || '',
                                                             phone: selectedMember.phone || '',
                                                             birthdate: selectedMember.birthdate || '',
+                                                            is_birthdate_lunar: Boolean(selectedMember.is_birthdate_lunar),
                                                             address: selectedMember.address || ''
                                                         });
                                                         setIsEditing(true);

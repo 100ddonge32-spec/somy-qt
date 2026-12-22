@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
                 // 관리자 로우를 내 ID로 업데이트 (데이터 정제)
                 const safeMergedData = { ...profileData, id: user_id };
                 if ('is_birthdate_lunar' in safeMergedData) {
-                    delete (safeMergedData as any).is_birthdate_lunar;
+                    safeMergedData.is_birthdate_lunar = Boolean(safeMergedData.is_birthdate_lunar);
                 }
                 // [수정] 시스템 필드 제외
                 delete (safeMergedData as any).created_at;
@@ -115,10 +115,10 @@ export async function POST(req: NextRequest) {
             }
         }
 
-        // 2. 일반 업데이트 (데이터 정제: DB에 없는 컬럼 제외)
+        // 2. 일반 업데이트 (데이터 정제)
         const safeData = { ...profileData };
         if ('is_birthdate_lunar' in safeData) {
-            delete (safeData as any).is_birthdate_lunar;
+            safeData.is_birthdate_lunar = Boolean(safeData.is_birthdate_lunar);
         }
         // [수정] 시스템 필드인 created_at과 id는 업데이트 대상에서 제외 (타임스탬프 형식 오류 방지)
         delete (safeData as any).created_at;
