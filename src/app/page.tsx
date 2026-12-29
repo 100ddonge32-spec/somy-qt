@@ -236,22 +236,121 @@ const BookView = ({ book, onBack }: { book: any, onBack: () => void }) => {
 };
 
 const EventPosterPopup = ({ imageUrl, onClose }: { imageUrl: string, onClose: () => void }) => {
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [onClose]);
+
     return (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', backdropFilter: 'blur(5px)' }}>
-            <div style={{ position: 'relative', maxWidth: '400px', width: '100%', animation: 'scale-up 0.3s ease-out' }}>
-                <div style={{ background: 'white', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
-                    <img src={imageUrl} alt="행사 포스터" style={{ width: '100%', height: 'auto', display: 'block' }} />
-                    <div style={{ padding: '12px', background: '#333', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <button onClick={() => {
+        <div
+            onClick={onClose}
+            style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(0,0,0,0.72)',
+                zIndex: 10000,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '16px',
+                backdropFilter: 'blur(5px)',
+            }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                    position: 'relative',
+                    maxWidth: '400px',
+                    width: '100%',
+                    maxHeight: '90vh',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    background: 'white',
+                    borderRadius: '24px',
+                    overflow: 'hidden',
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
+                    animation: 'scale-up 0.3s ease-out',
+                }}
+            >
+                <button
+                    onClick={onClose}
+                    aria-label="포스터 닫기"
+                    style={{
+                        position: 'absolute',
+                        top: '10px',
+                        right: '10px',
+                        width: '34px',
+                        height: '34px',
+                        background: 'rgba(0,0,0,0.6)',
+                        color: 'white',
+                        borderRadius: '50%',
+                        border: '1px solid rgba(255,255,255,0.35)',
+                        fontSize: '16px',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                        cursor: 'pointer',
+                        zIndex: 2,
+                    }}
+                >
+                    ✕
+                </button>
+                <div
+                    style={{
+                        flex: 1,
+                        minHeight: 0,
+                        overflowY: 'auto',
+                        display: 'flex',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        background: '#1A1A1A',
+                    }}
+                >
+                    <img
+                        src={imageUrl}
+                        alt="행사 포스터"
+                        style={{
+                            width: '100%',
+                            height: 'auto',
+                            maxHeight: 'calc(90vh - 60px)',
+                            objectFit: 'contain',
+                            display: 'block',
+                        }}
+                    />
+                </div>
+                <div
+                    style={{
+                        flexShrink: 0,
+                        padding: '12px 16px',
+                        background: '#333',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                    }}
+                >
+                    <button
+                        onClick={() => {
                             const cleanUrl = imageUrl.split('?')[0];
                             const hideKey = `somy_hide_poster_${btoa(cleanUrl).substring(0, 32)}`;
                             localStorage.setItem(hideKey, new Date().toDateString());
                             onClose();
-                        }} style={{ background: 'none', border: 'none', color: '#BBB', fontSize: '13px', cursor: 'pointer' }}>오늘 하루 안보기</button>
-                        <button onClick={onClose} style={{ background: '#D4AF37', border: 'none', color: 'white', padding: '6px 20px', borderRadius: '12px', fontWeight: 700, cursor: 'pointer' }}>닫기</button>
-                    </div>
+                        }}
+                        style={{ background: 'none', border: 'none', color: '#BBB', fontSize: '13px', cursor: 'pointer' }}
+                    >
+                        오늘 하루 안보기
+                    </button>
+                    <button
+                        onClick={onClose}
+                        style={{ background: '#D4AF37', border: 'none', color: 'white', padding: '7px 20px', borderRadius: '12px', fontWeight: 700, cursor: 'pointer' }}
+                    >
+                        닫기
+                    </button>
                 </div>
-                <button onClick={onClose} style={{ position: 'absolute', top: '-15px', right: '-15px', width: '36px', height: '36px', background: 'white', borderRadius: '50%', border: 'none', fontSize: '18px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 5px 15px rgba(0,0,0,0.1)', cursor: 'pointer' }}>X</button>
             </div>
         </div>
     );
@@ -11151,7 +11250,7 @@ ${trimmedTopic}
 
             {showEventPopup && isApproved && churchSettings.event_poster_url && churchSettings.event_poster_visible && (
                 <EventPosterPopup
-                    imageUrl={`${churchSettings.event_poster_url}${churchSettings.event_poster_url.includes('?') ? '&' : '?'}t=${Date.now()}`}
+                    imageUrl={churchSettings.event_poster_url}
                     onClose={() => setShowEventPopup(false)}
                 />
             )}
