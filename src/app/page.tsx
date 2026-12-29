@@ -806,6 +806,7 @@ export default function App() {
         qt_notification_time: '08:00', // [추가] 큐티 알림 시간 (기본값 8시)
     });
     const [isGeneratingColumn, setIsGeneratingColumn] = useState(false);
+    const [columnTopic, setColumnTopic] = useState('');
 
     const fetchPastoralInsights = async () => {
         setAdminTab('pastoralInsights');
@@ -2656,7 +2657,7 @@ export default function App() {
         }
     };
 
-    const handleGenerateColumn = async () => {
+    const handleGenerateColumn = async (customTopic?: string) => {
         if (isGeneratingColumn) return;
         setIsGeneratingColumn(true);
         try {
@@ -2672,10 +2673,28 @@ export default function App() {
                 "입시 경쟁과 다음 세대의 신앙 교육", "대도시 속의 안식과 예배", "기술 문명과 인간 존엄성", 
                 "난민과 이주민을 향한 환대", "고난과 질병 속에서의 소망", "성공주의 복음의 경계와 참된 제자도"
             ];
-            const selectedTheme = themes[Math.floor(Math.random() * themes.length)];
+            const trimmedTopic = typeof customTopic === 'string' ? customTopic.trim() : '';
+            const selectedTheme = trimmedTopic || themes[Math.floor(Math.random() * themes.length)];
 
-            // ✅ 프롬프트를 더 풍성하고 깊이 있게 수정
-            const prompt = `당신은 담임목사의 페르소나를 가진 개혁주의 신학자이자 날카로운 사회 평론가입니다. 현대 사회에서 이슈가 되고 있는 주제 중 특히 '${selectedTheme}'와 같은 주제(또는 그 외 시의성 있는 주제)를 선정하여, 이를 개혁주의 신학의 관점(하나님의 주권, 성경의 권위 등)으로 명쾌하게 풀어내는 '담임목사 칼럼'을 작성해주세요.
+            // ✅ 지정 주제가 있으면 해당 주제에 집중하고, 없으면 기존처럼 시의성 있는 주제를 선정
+            const prompt = trimmedTopic
+                ? `당신은 담임목사의 페르소나를 가진 개혁주의 신학자이자 날카로운 사회 평론가입니다. 반드시 아래에 지정된 주제에 정확히 맞추어 성도들에게 깊은 통찰과 영적 도전을 주는 '담임목사 칼럼'을 작성해주세요.
+
+[지정 주제]
+${trimmedTopic}
+
+[작성 가이드라인]
+1. 주제 준수: 반드시 위 지정 주제('${trimmedTopic}')를 중심으로 작성하세요. 다른 주제로 벗어나지 마세요.
+2. 관점: 개혁주의적 논리(하나님의 주권, 성경의 권위, 복음의 가치)를 바탕으로 성경적·신학적 해답과 삶의 적용을 제시하세요.
+3. 분량: 약 600자 내외로 깊이 있고 설득력 있게 작성하세요.
+4. 말투: 성도들을 향한 따뜻한 목회적 어조와 지적인 통찰이 공존하는 단호하고 품격 있는 존댓말을 사용하세요. 글 마지막에 '아멘'은 쓰지 마세요.
+
+반드시 아래 형식을 엄격히 지켜서 출력하세요:
+제목: [담임목사 칼럼] (지정 주제에 어울리는 제목)
+내용: (작성된 칼럼 본문)
+
+마크다운 기호(** 등)는 사용하지 말고 텍스트로만 정합성 있게 작성해주세요.`
+                : `당신은 담임목사의 페르소나를 가진 개혁주의 신학자이자 날카로운 사회 평론가입니다. 현대 사회에서 이슈가 되고 있는 주제 중 특히 '${selectedTheme}'와 같은 주제(또는 그 외 시의성 있는 주제)를 선정하여, 이를 개혁주의 신학의 관점(하나님의 주권, 성경의 권위 등)으로 명쾌하게 풀어내는 '담임목사 칼럼'을 작성해주세요.
 
 [작성 가이드라인]
 1. 주제 선정: 현대인들이 공감하거나 세상 속에서 고민할 법한 시의성 있는 이슈를 자유롭게 선정하세요. 단순 설교보다는 지적인 통찰을 제공하세요.
@@ -2694,9 +2713,10 @@ export default function App() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     messages: [{ role: "user", content: prompt }],
-                    max_tokens: 1000, // ✅ 글자수가 많아지므로 토큰 용량 상향
+                    max_tokens: 1200, // ✅ 글자수가 많아지므로 토큰 용량 상향
                     temperature: 0.85, // ✅ 다양성을 위해 온도 상향
-                    stream: false
+                    stream: false,
+                    mode: 'pastor_column',
                 }),
             });
 
@@ -2724,8 +2744,9 @@ export default function App() {
             // ✅ 종결어 '아멘' 제거 (사용자 요청: 칼럼에서는 보통 쓰지 않음)
             newContent = newContent.replace(/\s*아멘\.?\s*$/, "").trim();
 
-            // ✅ 현재 settingsForm을 기반으로 저장 (사용자가 다른 설정을 바꿨을 수 있으므로)
+            // ✅ 현재 churchSettings + settingsForm을 기반으로 저장 (사용자가 다른 설정을 바꿨을 수 있으므로)
             const updatedPayload = {
+                ...churchSettings,
                 ...settingsForm,
                 church_id: churchId,
                 pastor_column_title: newTitle,
@@ -7614,10 +7635,23 @@ export default function App() {
                                 <div style={{ padding: '15px', background: '#FDF8F0', borderRadius: '20px', border: '1px solid #FAF0D7' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                                         <div style={{ fontSize: '13px', fontWeight: 800 }}>✍️ 담임목사 칼럼 관리</div>
-                                        <button disabled={isGeneratingColumn} onClick={(e) => { e.preventDefault(); handleGenerateColumn(); }} style={{ padding: '6px 12px', background: '#333', color: 'white', border: 'none', borderRadius: '10px', fontSize: '11px', fontWeight: 700 }}>{isGeneratingColumn ? '생성 중...' : '✨ AI 자동 생성'}</button>
+                                        <button disabled={isGeneratingColumn} onClick={(e) => { e.preventDefault(); handleGenerateColumn(columnTopic); }} style={{ padding: '6px 12px', background: '#333', color: 'white', border: 'none', borderRadius: '10px', fontSize: '11px', fontWeight: 700, cursor: isGeneratingColumn ? 'default' : 'pointer' }}>{isGeneratingColumn ? '생성 중...' : '✨ AI 자동 생성'}</button>
                                     </div>
-                                    <input type="text" value={settingsForm?.pastor_column_title || ''} onChange={(e: any) => setSettingsForm((prev: any) => ({ ...prev, pastor_column_title: e.target.value }))} placeholder="칼럼 제목" style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', fontSize: '13px', marginBottom: '8px' }} />
-                                    <textarea value={settingsForm?.pastor_column_content || ''} onChange={(e: any) => setSettingsForm((prev: any) => ({ ...prev, pastor_column_content: e.target.value }))} placeholder="칼럼 내용" style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', fontSize: '13px', lineHeight: 1.6 }} />
+                                    <input
+                                        type="text"
+                                        value={columnTopic}
+                                        onChange={(e: any) => setColumnTopic(e.target.value)}
+                                        onKeyDown={(e: any) => {
+                                            if (e.key === 'Enter' && !e.nativeEvent?.isComposing) {
+                                                e.preventDefault();
+                                                handleGenerateColumn(columnTopic);
+                                            }
+                                        }}
+                                        placeholder="칼럼 주제 입력 (예: AI 시대의 영성, 비워두면 자동 선정)"
+                                        style={{ width: '100%', padding: '10px 12px', borderRadius: '12px', border: '1px solid #E8DEC3', background: 'white', fontSize: '13px', marginBottom: '8px', boxSizing: 'border-box' }}
+                                    />
+                                    <input type="text" value={settingsForm?.pastor_column_title || ''} onChange={(e: any) => setSettingsForm((prev: any) => ({ ...prev, pastor_column_title: e.target.value }))} placeholder="칼럼 제목" style={{ width: '100%', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', fontSize: '13px', marginBottom: '8px', boxSizing: 'border-box' }} />
+                                    <textarea value={settingsForm?.pastor_column_content || ''} onChange={(e: any) => setSettingsForm((prev: any) => ({ ...prev, pastor_column_content: e.target.value }))} placeholder="칼럼 내용" style={{ width: '100%', minHeight: '120px', padding: '12px', borderRadius: '12px', border: '1px solid #DDD', fontSize: '13px', lineHeight: 1.6, boxSizing: 'border-box' }} />
                                 </div>
 
                                 <div style={{ padding: '15px', background: '#F1F8E9', borderRadius: '20px', border: '1px solid #DCEDC8' }}>

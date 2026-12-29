@@ -22,8 +22,25 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "API Key가 없습니다." }, { status: 500 });
         }
 
-        const { messages, church_id: rawChurchId, max_tokens } = await req.json();
+        const { messages, church_id: rawChurchId, max_tokens, mode } = await req.json();
         const church_id = rawChurchId || 'jesus-in';
+
+        if (mode === 'pastor_column') {
+            const response = await openai.chat.completions.create({
+                model: "gpt-4o-mini",
+                messages: [
+                    {
+                        role: "system",
+                        content: "당신은 담임목사의 페르소나를 가진 개혁주의 신학자이자 목회자입니다. 사용자가 요청한 주제, 분량, 출력 형식을 정확히 지켜 깊이 있고 품격 있는 담임목사 칼럼을 작성하세요."
+                    },
+                    ...messages,
+                ],
+                temperature: 0.8,
+                max_tokens: max_tokens || 1200,
+            });
+
+            return NextResponse.json({ content: response.choices[0].message.content });
+        }
 
         // 오늘 큐티 본문 가져오기
         let qtContext = "";
