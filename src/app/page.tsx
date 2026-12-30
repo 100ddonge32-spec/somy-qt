@@ -9,7 +9,7 @@ import { getDailyPsalm, getRandomPsalm } from '@/lib/psalm-verses';
 import * as XLSX from 'xlsx';
 import FamilyTree from "@/components/FamilyTree";
 import ChristmasSnowOverlay from "@/components/ChristmasSnowOverlay";
-import HomeChristmasHud from "@/components/HomeChristmasHud";
+import HomeNewYearHud from "@/components/HomeNewYearHud";
 import BirthdayCelebrationModal from "@/components/BirthdayCelebrationModal";
 import { getKstTodayString, isMemberBirthdayToday } from "@/lib/lunar";
 
@@ -11209,7 +11209,7 @@ ${trimmedTopic}
                 </div>
             </div>
             {view !== "onlineChapel" && view !== "churchSchool" && <ChristmasSnowOverlay />}
-            {view === "home" && !showWelcome && !isCheckingAuth && !showBirthdayPopup && <HomeChristmasHud />}
+            {view === "home" && !showWelcome && !isCheckingAuth && !showBirthdayPopup && <HomeNewYearHud />}
             {renderContent()}
 
             {/* 좋아요 명단 모달 (통합) */}
