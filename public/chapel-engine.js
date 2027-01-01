@@ -827,10 +827,10 @@
     garden: {
       id: 'garden',
       name: '🌿 앞마당 캠퍼스 광장',
-      subtitle: '모던 화강암 광장 · 글래스 카페 파빌리온 · 대성전 커튼월 외관',
-      sky: 0x152030,
-      fogColor: 0x1d2a3d,
-      fogDensity: 0.0055,
+      subtitle: '새해 아침 노을 일출 배경 · 신년 소망 광장 · 글래스 카페 파빌리온',
+      sky: 0x2b3a67,
+      fogColor: 0xf7d6ba,
+      fogDensity: 0.0012,
       spawn: { x: 0, z: 22, rotY: Math.PI },
       panorama: { pos: [-18, 16, 36], look: [0, 4, -8] },
       bounds: { x: 34, zMin: -28, zMax: 34 },
@@ -1143,7 +1143,7 @@
       this.hemiLight = null;
       this.mainDirLight = null;
 
-      // 루프탑 사계절·날씨 실사 배경 상태 ('auto' | 'spring' | 'summer' | 'autumn' | 'winter' | 'rain' | 'night')
+      // 루프탑 사계절·날씨 실사 배경 상태 ('auto' | 'sunrise' | 'spring' | 'summer' | 'autumn' | 'winter' | 'rain' | 'night')
       this.rooftopSeasonMode = 'auto';
       this.oceanMesh = null;
       this.weatherSystem = null;
@@ -1226,7 +1226,8 @@
 
     _applyLightingMood() {
       const resolvedRoof = this.getResolvedRooftopSeason();
-      const isOutdoorNight = this.currentZone === 'garden' || (this.currentZone === 'rooftop' && resolvedRoof === 'night');
+      const isOutdoorNight = this.currentZone === 'rooftop' && resolvedRoof === 'night';
+      const isSunriseScene = this.currentZone === 'garden' || (this.currentZone === 'rooftop' && resolvedRoof === 'sunrise');
       if (this.lightingDimmed) {
         this.renderer.toneMappingExposure = 0.72;
         if (this.hemiLight) this.hemiLight.intensity = isOutdoorNight ? 0.38 : 0.42;
@@ -1234,8 +1235,8 @@
       } else {
         // 과노출(화이트아웃) 없이 CAD 가구·천장 단차·벽면 줄눈·산바다 원경이 선명하게 살아나는 최적 노출값
         this.renderer.toneMappingExposure = this.currentZone === 'rooftop' && resolvedRoof === 'winter' ? 0.94 : 0.98;
-        if (this.hemiLight) this.hemiLight.intensity = isOutdoorNight ? 0.62 : 0.74;
-        if (this.mainDirLight) this.mainDirLight.intensity = isOutdoorNight ? 0.72 : 0.82;
+        if (this.hemiLight) this.hemiLight.intensity = isOutdoorNight ? 0.62 : isSunriseScene ? 0.80 : 0.74;
+        if (this.mainDirLight) this.mainDirLight.intensity = isOutdoorNight ? 0.72 : isSunriseScene ? 0.88 : 0.82;
       }
     }
 
@@ -1244,6 +1245,7 @@
         return this.rooftopSeasonMode;
       }
       const m = new Date().getMonth() + 1; // 1..12
+      if (m === 1 || m === 12) return 'sunrise';
       if (m >= 3 && m <= 5) return 'spring';
       if (m >= 6 && m <= 8) return 'summer';
       if (m >= 9 && m <= 11) return 'autumn';
@@ -2081,40 +2083,40 @@
       palmPlant.position.set(24.8, 0, -17.2);
       this.roomGroup.add(pulpit, subPulpit, piano, palmPlant);
 
-      // 🎄 대성전 성단 좌우 대형 성탄 트리 + 포인세티아 + 성단 전면 갈란드 + 출입구 리스
+      // 🌅 대성전 성단 좌우 새해 황금 등불 기둥 + 순백 백합 화분 + 성단 전면 샴페인 갈란드 + 출입구 월계수 리스
       [-15.8, 15.8].forEach((tx, idx) => {
-        const tree = this.pbr.createChristmasTree(5.0, false);
-        tree.position.set(tx, 0.92, -17.6);
-        tree.rotation.y = idx === 0 ? 0.25 : -0.25;
-        this.roomGroup.add(tree);
-        if (tree.userData && tree.userData.twinkleMaterials) {
-          this.christmasTwinkles.push(...tree.userData.twinkleMaterials);
+        const pillar = this.pbr.createNewYearLanternPillar(4.8);
+        pillar.position.set(tx, 0.92, -17.6);
+        pillar.rotation.y = idx === 0 ? 0.25 : -0.25;
+        this.roomGroup.add(pillar);
+        if (pillar.userData && pillar.userData.twinkleMaterials) {
+          this.christmasTwinkles.push(...pillar.userData.twinkleMaterials);
         }
       });
 
       [-1.45, 1.45].forEach((px) => {
-        const poinsettia = this.pbr.createPoinsettiaPlanter(1.15);
-        poinsettia.position.set(px, 0.92, -16.15);
-        this.roomGroup.add(poinsettia);
+        const lilyPlanter = this.pbr.createNewYearFloralPlanter(1.15);
+        lilyPlanter.position.set(px, 0.92, -16.15);
+        this.roomGroup.add(lilyPlanter);
       });
 
       [-12.5, -4.2, 4.2, 12.5].forEach((gx) => {
-        const garland = this.pbr.createFestiveGarland(7.8, 0.34);
+        const garland = this.pbr.createNewYearGarland(7.8, 0.34);
         garland.position.set(gx, 0.88, -15.44);
         this.roomGroup.add(garland);
       });
 
       [[-9.5, 6.45, 28.48], [9.5, 6.45, 28.48]].forEach(([wx, wy, wz]) => {
-        const wreath = this.pbr.createChristmasWreath(0.68);
+        const wreath = this.pbr.createNewYearWreath(0.68);
         wreath.position.set(wx, wy, wz);
         wreath.rotation.y = Math.PI;
         this.roomGroup.add(wreath);
       });
 
       this.interactables.push({
-        id: 'sanctuary-xmas-tree',
-        type: 'christmas_tree',
-        label: '🎄 성탄 트리 앞에서 성탄 축복 인사 나누기',
+        id: 'sanctuary-newyear-lantern',
+        type: 'newyear_blessing',
+        label: '🌅 새해 축복 등불 앞에서 새해 인사 나누기',
         x: -14.8,
         y: 0,
         z: -13.4,
@@ -2961,6 +2963,27 @@
     // 6) 🌿 앞마당 캠퍼스 광장 & 7) ☕ 루프탑 글래스 소미카페
     // =======================================================================
     _buildGarden() {
+      // 🌅 해가 떠오르는 아침 노을 실사 파노라마 배경 + 여명 채광
+      if (this.hemiLight) {
+        this.hemiLight.color.setHex(0xffe4cc);
+        this.hemiLight.groundColor.setHex(0x785647);
+      }
+      if (this.mainDirLight) {
+        this.mainDirLight.color.setHex(0xffd7a3);
+        this.mainDirLight.position.set(-10, 22, -70);
+      }
+      const { panoMat: sunrisePanoMat, skyCapMat: sunriseSkyCapMat } = this.pbr.rooftopRealPhotoPanorama('sunrise');
+      const gardenSkyCap = new THREE.Mesh(new THREE.SphereGeometry(198, 40, 24), sunriseSkyCapMat);
+      this.roomGroup.add(gardenSkyCap);
+
+      const gardenPanoCylinder = new THREE.Mesh(
+        new THREE.CylinderGeometry(145, 145, 92, 96, 1, true),
+        sunrisePanoMat
+      );
+      gardenPanoCylinder.position.set(0, 15.5, 0);
+      gardenPanoCylinder.scale.x = -1;
+      this.roomGroup.add(gardenPanoCylinder);
+
       const grass = new THREE.Mesh(new THREE.PlaneGeometry(96, 96), this.pbr.grassMaterial(14, 14));
       grass.rotation.x = -Math.PI / 2;
       grass.receiveShadow = true;
@@ -3099,78 +3122,75 @@
         this.roomGroup.add(tree);
       });
 
-      // 🎄 앞마당 크리스마스 트리 3그루 + 성탄 리스/갈란드 + 카페 적설 + 부드럽게 내리는 겨울 눈송이
-      const snowCapMat = this.pbr.snowDriftMaterial();
-      const cafeSnowRoof = new THREE.Mesh(new THREE.BoxGeometry(7.9, 0.09, 5.3), snowCapMat);
-      cafeSnowRoof.position.set(-14.5, 3.96, -9);
-      this.roomGroup.add(cafeSnowRoof);
-
-      // 대성전 계단 좌우 대형 눈 덮인 크리스마스 트리
+      // 🌅 앞마당 새해 황금 등불 기둥 2기 + 2027 신년 소망 포토존 조형물 + 샴페인 골드 갈란드·월계수 리스 + 금빛 아침 빛망울
+      // 대성전 계단 좌우 새해 황금 등불 기둥
       [-9.6, 9.6].forEach((tx, idx) => {
-        const xmasTree = this.pbr.createChristmasTree(6.0, true);
-        xmasTree.position.set(tx, 0, -14.2);
-        xmasTree.rotation.y = idx === 0 ? 0.3 : -0.3;
-        this.roomGroup.add(xmasTree);
-        if (xmasTree.userData && xmasTree.userData.twinkleMaterials) {
-          this.christmasTwinkles.push(...xmasTree.userData.twinkleMaterials);
+        const nyPillar = this.pbr.createNewYearLanternPillar(5.4);
+        nyPillar.position.set(tx, 0, -14.2);
+        nyPillar.rotation.y = idx === 0 ? 0.3 : -0.3;
+        this.roomGroup.add(nyPillar);
+        if (nyPillar.userData && nyPillar.userData.twinkleMaterials) {
+          this.christmasTwinkles.push(...nyPillar.userData.twinkleMaterials);
         }
       });
 
-      // 앞마당 광장 포토존 크리스마스 트리
-      const plazaTree = this.pbr.createChristmasTree(4.9, true);
-      plazaTree.position.set(-9.6, 0, 10.2);
-      plazaTree.rotation.y = 0.45;
-      this.roomGroup.add(plazaTree);
-      if (plazaTree.userData && plazaTree.userData.twinkleMaterials) {
-        this.christmasTwinkles.push(...plazaTree.userData.twinkleMaterials);
+      // 앞마당 광장 포토존 2027 신년 소망 아치 조형물
+      const currentNewYear = new Date().getMonth() >= 10 ? new Date().getFullYear() + 1 : new Date().getFullYear();
+      const plazaMonument = this.pbr.createNewYearPhotoMonument(String(currentNewYear));
+      plazaMonument.position.set(-9.6, 0, 10.2);
+      plazaMonument.rotation.y = 0.45;
+      this.roomGroup.add(plazaMonument);
+      if (plazaMonument.userData && plazaMonument.userData.twinkleMaterials) {
+        this.christmasTwinkles.push(...plazaMonument.userData.twinkleMaterials);
       }
       this.interactables.push({
-        id: 'garden-xmas-tree',
-        type: 'christmas_tree',
-        label: '🎄 크리스마스 트리 점등 & 축복 인사',
+        id: 'garden-newyear-spot',
+        type: 'newyear_blessing',
+        label: '🌅 새해 소망 조형물 앞에서 새해 축복 인사',
         x: -9.6,
         y: 0,
         z: 12.2,
         radius: 3.0,
-        mesh: plazaTree
+        mesh: plazaMonument
       });
 
-      // 정문·카페 성탄 갈란드 & 리스
-      const mainEntranceGarland = this.pbr.createFestiveGarland(6.2, 0.42);
+      // 정문·카페 새해 샴페인 골드 갈란드 & 황금 월계수 리스
+      const mainEntranceGarland = this.pbr.createNewYearGarland(6.2, 0.42);
       mainEntranceGarland.position.set(0, 5.35, -24.35);
-      const cafeGarland = this.pbr.createFestiveGarland(6.8, 0.30);
+      const cafeGarland = this.pbr.createNewYearGarland(6.8, 0.30);
       cafeGarland.position.set(-14.5, 3.72, -6.32);
-      const mainDoorWreath = this.pbr.createChristmasWreath(0.75);
+      const mainDoorWreath = this.pbr.createNewYearWreath(0.75);
       mainDoorWreath.position.set(0, 3.1, -24.40);
       this.roomGroup.add(mainEntranceGarland, cafeGarland, mainDoorWreath);
 
-      // 앞마당 전역 3D 겨울 눈송이 파티클
-      const gSnowCount = this.isMobile ? 140 : 420;
-      const gSnowGeo = new THREE.BufferGeometry();
-      const gSnowPos = new Float32Array(gSnowCount * 3);
-      const gSnowSeeds = new Float32Array(gSnowCount);
-      for (let i = 0; i < gSnowCount; i++) {
-        gSnowPos[i * 3] = (Math.random() - 0.5) * 66;
-        gSnowPos[i * 3 + 1] = Math.random() * 26;
-        gSnowPos[i * 3 + 2] = -28 + Math.random() * 56;
-        gSnowSeeds[i] = Math.random() * Math.PI * 2;
+      // 앞마당 전역 은은하게 피어오르는 금빛 새해 아침 빛망울 파티클
+      const gSparkCount = this.isMobile ? 90 : 220;
+      const gSparkGeo = new THREE.BufferGeometry();
+      const gSparkPos = new Float32Array(gSparkCount * 3);
+      const gSparkSeeds = new Float32Array(gSparkCount);
+      for (let i = 0; i < gSparkCount; i++) {
+        gSparkPos[i * 3] = (Math.random() - 0.5) * 62;
+        gSparkPos[i * 3 + 1] = 0.5 + Math.random() * 22;
+        gSparkPos[i * 3 + 2] = -28 + Math.random() * 54;
+        gSparkSeeds[i] = Math.random() * Math.PI * 2;
       }
-      gSnowGeo.setAttribute('position', new THREE.BufferAttribute(gSnowPos, 3));
-      const gSnowMat = new THREE.PointsMaterial({
-        map: this.pbr.weatherParticleTexture('snow'),
-        size: 0.24,
+      gSparkGeo.setAttribute('position', new THREE.BufferAttribute(gSparkPos, 3));
+      const gSparkMat = new THREE.PointsMaterial({
+        map: this.pbr.weatherParticleTexture('sunrise_embers'),
+        size: 0.32,
         transparent: true,
-        opacity: 0.78,
-        depthWrite: false
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
       });
-      const gSnowPoints = new THREE.Points(gSnowGeo, gSnowMat);
-      this.roomGroup.add(gSnowPoints);
+      const gSparkPoints = new THREE.Points(gSparkGeo, gSparkMat);
+      this.roomGroup.add(gSparkPoints);
       this.weatherSystem = {
-        points: gSnowPoints,
-        seeds: gSnowSeeds,
-        kind: 'snow',
-        fallSpeed: 1.9,
-        driftAmp: 1.05
+        points: gSparkPoints,
+        seeds: gSparkSeeds,
+        kind: 'sunrise_embers',
+        fallSpeed: 0.85,
+        driftAmp: 0.65
       };
     }
 
@@ -3179,12 +3199,13 @@
 
       // 계절·날씨별 자연 채광 세팅 (원경 사진이 흐려지지 않도록 안개 밀도 최소화)
       const envConfigs = {
-        spring: { fog: 0xdbeafe, density: 0.0004, sunColor: 0xfffbeb, sunPos: [-35, 36, -65], hemiSky: 0xe0f2fe, hemiGround: 0x6b7280 },
-        summer: { fog: 0xbae6fd, density: 0.0004, sunColor: 0xffffff, sunPos: [15, 48, -55], hemiSky: 0xbae6fd, hemiGround: 0x4b5563 },
-        autumn: { fog: 0xfed7aa, density: 0.0005, sunColor: 0xffedd5, sunPos: [-45, 24, -80], hemiSky: 0xffedd5, hemiGround: 0x78350f },
-        winter: { fog: 0xe2e8f0, density: 0.0008, sunColor: 0xf8fafc, sunPos: [-25, 28, -60], hemiSky: 0xf1f5f9, hemiGround: 0x94a3b8 },
-        rain:   { fog: 0x94a3b8, density: 0.0012, sunColor: 0xcbd5e1, sunPos: [0, 38, -40], hemiSky: 0x94a3b8, hemiGround: 0x334155 },
-        night:  { fog: 0x0f172a, density: 0.0008, sunColor: 0xe0f2fe, sunPos: [-30, 34, -85], hemiSky: 0x1e293b, hemiGround: 0x0f172a }
+        sunrise: { fog: 0xfde2c8, density: 0.00045, sunColor: 0xffd7a3, sunPos: [0, 18, -85], hemiSky: 0xffe4cc, hemiGround: 0x785647 },
+        spring:  { fog: 0xdbeafe, density: 0.0004, sunColor: 0xfffbeb, sunPos: [-35, 36, -65], hemiSky: 0xe0f2fe, hemiGround: 0x6b7280 },
+        summer:  { fog: 0xbae6fd, density: 0.0004, sunColor: 0xffffff, sunPos: [15, 48, -55], hemiSky: 0xbae6fd, hemiGround: 0x4b5563 },
+        autumn:  { fog: 0xfed7aa, density: 0.0005, sunColor: 0xffedd5, sunPos: [-45, 24, -80], hemiSky: 0xffedd5, hemiGround: 0x78350f },
+        winter:  { fog: 0xe2e8f0, density: 0.0008, sunColor: 0xf8fafc, sunPos: [-25, 28, -60], hemiSky: 0xf1f5f9, hemiGround: 0x94a3b8 },
+        rain:    { fog: 0x94a3b8, density: 0.0012, sunColor: 0xcbd5e1, sunPos: [0, 38, -40], hemiSky: 0x94a3b8, hemiGround: 0x334155 },
+        night:   { fog: 0x0f172a, density: 0.0008, sunColor: 0xe0f2fe, sunPos: [-30, 34, -85], hemiSky: 0x1e293b, hemiGround: 0x0f172a }
       };
       const cfg = envConfigs[theme] || envConfigs.autumn;
       this.scene.fog = new THREE.FogExp2(cfg.fog, cfg.density);
@@ -3405,6 +3426,37 @@
           kind: texKind,
           fallSpeed: isRain ? 24.0 : 2.1,
           driftAmp: isRain ? 0.3 : 1.1
+        };
+      }
+
+      if (theme === 'sunrise') {
+        const sCount = this.isMobile ? 90 : 200;
+        const pGeo = new THREE.BufferGeometry();
+        const positions = new Float32Array(sCount * 3);
+        const seeds = new Float32Array(sCount);
+        for (let i = 0; i < sCount; i++) {
+          positions[i * 3] = (Math.random() - 0.5) * 58;
+          positions[i * 3 + 1] = 0.5 + Math.random() * 20;
+          positions[i * 3 + 2] = -26 + Math.random() * 48;
+          seeds[i] = Math.random() * Math.PI * 2;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const pMat = new THREE.PointsMaterial({
+          map: this.pbr.weatherParticleTexture('sunrise_embers'),
+          size: 0.30,
+          transparent: true,
+          opacity: 0.68,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+        const points = new THREE.Points(pGeo, pMat);
+        this.roomGroup.add(points);
+        this.weatherSystem = {
+          points,
+          seeds,
+          kind: 'sunrise_embers',
+          fallSpeed: 0.85,
+          driftAmp: 0.6
         };
       }
 
@@ -3756,17 +3808,28 @@
         const n = ws.seeds.length;
         for (let i = 0; i < n; i++) {
           const i3 = i * 3;
-          arr[i3 + 1] -= ws.fallSpeed * dt;
-          if (ws.kind === 'rain') {
-            arr[i3] -= 2.2 * dt;
+          if (ws.kind === 'sunrise_embers') {
+            arr[i3 + 1] += ws.fallSpeed * dt;
+            arr[i3] += Math.sin(elapsed * 1.1 + ws.seeds[i]) * ws.driftAmp * dt;
+            arr[i3 + 2] += Math.cos(elapsed * 0.9 + ws.seeds[i]) * (ws.driftAmp * 0.45) * dt;
+            if (arr[i3 + 1] > 23.5) {
+              arr[i3 + 1] = 0.6;
+              arr[i3] = (Math.random() - 0.5) * 62;
+              arr[i3 + 2] = -28 + Math.random() * 52;
+            }
           } else {
-            arr[i3] += Math.sin(elapsed * 1.4 + ws.seeds[i]) * ws.driftAmp * dt;
-            arr[i3 + 2] += Math.cos(elapsed * 1.1 + ws.seeds[i]) * (ws.driftAmp * 0.5) * dt;
-          }
-          if (arr[i3 + 1] < -1.5) {
-            arr[i3 + 1] = 27.5;
-            arr[i3] = (Math.random() - 0.5) * 68;
-            arr[i3 + 2] = -32 + Math.random() * 56;
+            arr[i3 + 1] -= ws.fallSpeed * dt;
+            if (ws.kind === 'rain') {
+              arr[i3] -= 2.2 * dt;
+            } else {
+              arr[i3] += Math.sin(elapsed * 1.4 + ws.seeds[i]) * ws.driftAmp * dt;
+              arr[i3 + 2] += Math.cos(elapsed * 1.1 + ws.seeds[i]) * (ws.driftAmp * 0.5) * dt;
+            }
+            if (arr[i3 + 1] < -1.5) {
+              arr[i3 + 1] = 27.5;
+              arr[i3] = (Math.random() - 0.5) * 68;
+              arr[i3 + 2] = -32 + Math.random() * 56;
+            }
           }
         }
         attr.needsUpdate = true;

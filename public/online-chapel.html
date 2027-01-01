@@ -473,6 +473,9 @@
         <button data-season="auto"
           class="roof-season-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-teal-400 text-slate-950 cursor-pointer">🗓️
           계절자동</button>
+        <button data-season="sunrise"
+          class="roof-season-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold text-amber-200 hover:bg-white/10 cursor-pointer">🌅
+          새해 일출</button>
         <button data-season="spring"
           class="roof-season-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold text-pink-200 hover:bg-white/10 cursor-pointer">🌸
           봄 벚꽃·바다</button>
@@ -2036,10 +2039,10 @@
         });
 
         await loadScriptSequential('/qrcode.min.js');
-        await loadScriptSequential('/chapel-pbr.js?v=39');
-        await loadScriptSequential('/chapel-pixar-avatar.js?v=39');
-        await loadScriptSequential('/chapel-engine.js?v=39');
-        await loadScriptSequential('/chapel-app.js?v=39');
+        await loadScriptSequential('/chapel-pbr.js?v=41');
+        await loadScriptSequential('/chapel-pixar-avatar.js?v=41');
+        await loadScriptSequential('/chapel-engine.js?v=41');
+        await loadScriptSequential('/chapel-app.js?v=41');
       } catch (bootErr) {
         console.error('[Chapel Bootstrap Error]', bootErr);
         if (window.__showChapelFatalError) {
